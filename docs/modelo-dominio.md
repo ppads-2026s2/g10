@@ -1,14 +1,8 @@
-# Modelo de Domínio — Sistema de Gestão de Eventos e Auditórios
-
-**Projeto:** Auditório Inteligente
-**Baseado em:** Visão e Escopo do Projeto + User Stories (Administrador/Organizador, Participante, Ajudante/Monitor/Voluntário, Palestrante, Mestre de Cerimônia)
-**Metodologia de referência:** Larman, C. — *Applying UML and Patterns* (Modelo de Domínio, UP)
+# Modelo de Domínio — Projeto Auditório Inteligente
 
 ---
 
-## 1. O que é (e o que não é) este documento
-
-Conforme a disciplina de Modelagem de Domínio (Larman), este documento **não** descreve classes de software, interfaces, telas ou componentes do protótipo. Ele é uma **representação visual de classes conceituais** — ideias e coisas do domínio de eventos acadêmicos da FCI — usando notação UML, **sem operações**.
+## 1. O que é este documento
 
 O objetivo é mostrar:
 - os objetos/conceitos do domínio;
@@ -24,7 +18,7 @@ Um conceito aqui é entendido pelos seus três aspectos clássicos: **símbolo**
 Duas técnicas foram combinadas, como recomendado:
 
 1. **Lista de categorias de Larman** — usada para não deixar passar conceitos de tipos diferentes (papéis de pessoas, transações, lugares, organizações, registros, catálogos etc.).
-2. **Identificação de frases nominais** — extraídas do enunciado dos stakeholders (transcrição do Prof. Fábio) e das User Stories já elaboradas (ex.: "auditório", "vaga", "fila de espera", "certificado", "check-in", "atividade complementar/APO").
+2. **Identificação de frases nominais** — extraídas do enunciado dos stakeholders e das User Stories já elaboradas.
 
 ### 2.1 Mapeamento por categoria (Larman)
 
@@ -73,7 +67,7 @@ Duas técnicas foram combinadas, como recomendado:
 
 ## 4. Diagrama do Modelo de Domínio
 
-> Diagrama em notação UML (Mermaid `classDiagram`), sem operações — apenas conceitos, atributos e associações, conforme recomendado para um Modelo de Domínio.
+> Diagrama em notação UML (Mermaid `classDiagram`), sem operações — apenas conceitos, atributos e associações.
 
 ```mermaid
 classDiagram
