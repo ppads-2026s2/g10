@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Auditório Inteligente</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Auditório Inteligente</span>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button class="tab-btn active" data-tab="campus">Campus</button>
+        <button class="tab-btn" data-tab="predios">Prédios</button>
+        <button class="tab-btn" data-tab="espacos">Espaços</button>
+        <button class="tab-btn" data-tab="eventos">Eventos</button>
+        <button class="tab-btn" data-tab="sessoes">Sessões</button>
+      </nav>
+    </div>
+  </header>
+
+  <div id="toast-area" class="toast-area"></div>
+
+  <main class="container">
+
+    <!-- CAMPUS -->
+    <section class="tab-panel active" id="panel-campus">
+      <div class="grid">
+        <form class="card form-card" id="form-campus">
+          <h2>Novo Campus</h2>
+          <input type="hidden" name="id" />
+          <label>Nome *
+            <input type="text" name="nome" required maxlength="120" placeholder="Ex.: Campus Higienópolis" />
+          </label>
+          <label>Cidade
+            <input type="text" name="cidade" maxlength="120" placeholder="Ex.: São Paulo" />
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" name="ativo" checked />
+            Ativo
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <button type="button" class="btn btn-ghost" data-cancel-edit>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="card list-card">
+          <h2>Campus cadastrados</h2>
+          <table class="data-table">
+            <thead><tr><th>Nome</th><th>Cidade</th><th>Status</th><th></th></tr></thead>
+            <tbody id="list-campus"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREDIOS -->
+    <section class="tab-panel" id="panel-predios">
+      <div class="grid">
+        <form class="card form-card" id="form-predio">
+          <h2>Novo Prédio</h2>
+          <input type="hidden" name="id" />
+          <label>Campus *
+            <select name="campusId" required></select>
+          </label>
+          <label>Nome *
+            <input type="text" name="nome" required maxlength="120" placeholder="Ex.: Prédio 31" />
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" name="ativo" checked />
+            Ativo
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <button type="button" class="btn btn-ghost" data-cancel-edit>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="card list-card">
+          <h2>Prédios cadastrados</h2>
+          <table class="data-table">
+            <thead><tr><th>Nome</th><th>Campus</th><th>Status</th><th></th></tr></thead>
+            <tbody id="list-predios"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESPACOS -->
+    <section class="tab-panel" id="panel-espacos">
+      <div class="grid">
+        <form class="card form-card" id="form-espaco">
+          <h2>Novo Espaço</h2>
+          <input type="hidden" name="id" />
+          <label>Nome *
+            <input type="text" name="nome" required maxlength="150" placeholder="Ex.: Auditório Ruy Barbosa" />
+          </label>
+          <label>Tipo *
+            <select name="tipo" required>
+              <option value="FISICO">Físico</option>
+              <option value="ONLINE">Online</option>
+              <option value="HIBRIDO">Híbrido</option>
+            </select>
+          </label>
+
+          <div data-group="fisico">
+            <label>Prédio *
+              <select name="predioId"></select>
+            </label>
+            <label>Capacidade *
+              <input type="number" name="capacidade" min="1" placeholder="Ex.: 150" />
+            </label>
+          </div>
+
+          <label>Recursos <small>(separados por vírgula)</small>
+            <input type="text" name="recursos" placeholder="Ex.: multimidia, notebooks" />
+          </label>
+
+          <div data-group="online">
+            <label>Plataforma online *
+              <input type="text" name="plataformaOnline" maxlength="80" placeholder="Ex.: Teams" />
+            </label>
+            <label>Link online
+              <input type="text" name="linkOnline" maxlength="500" placeholder="https://..." />
+            </label>
+          </div>
+
+          <label>Status
+            <select name="status">
+              <option value="ATIVO">Ativo</option>
+              <option value="INATIVO">Inativo</option>
+            </select>
+          </label>
+          <label>Observação
+            <textarea name="observacao" rows="2" placeholder="Detalhes adicionais"></textarea>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <button type="button" class="btn btn-ghost" data-cancel-edit>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="card list-card">
+          <h2>Espaços cadastrados</h2>
+          <table class="data-table">
+            <thead><tr><th>Nome</th><th>Tipo</th><th>Local</th><th>Status</th><th></th></tr></thead>
+            <tbody id="list-espacos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVENTOS -->
+    <section class="tab-panel" id="panel-eventos">
+      <div class="grid">
+        <form class="card form-card" id="form-evento">
+          <h2>Novo Evento</h2>
+          <input type="hidden" name="id" />
+          <label>Título *
+            <input type="text" name="titulo" required maxlength="200" placeholder="Ex.: Semana da FCI" />
+          </label>
+          <label>Descrição
+            <textarea name="descricao" rows="2" placeholder="Descrição do evento"></textarea>
+          </label>
+          <label>Data de início *
+            <input type="date" name="dataInicio" required />
+          </label>
+          <label>Data de fim *
+            <input type="date" name="dataFim" required />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <button type="button" class="btn btn-ghost" data-cancel-edit>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="card list-card">
+          <h2>Gestão de Eventos</h2>
+          <table class="data-table">
+            <thead><tr><th>Título</th><th>Período</th><th>Status</th><th></th></tr></thead>
+            <tbody id="list-eventos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SESSOES -->
+    <section class="tab-panel" id="panel-sessoes">
+      <div class="card" style="margin-bottom:16px;">
+        <label>Evento selecionado *
+          <select id="sessao-evento-select"></select>
+        </label>
+      </div>
+
+      <div class="grid">
+        <form class="card form-card" id="form-sessao">
+          <h2>Nova Sessão</h2>
+          <input type="hidden" name="id" />
+          <label>Título *
+            <input type="text" name="titulo" required maxlength="200" placeholder="Ex.: Palestra de abertura" />
+          </label>
+          <label>Descrição
+            <textarea name="descricao" rows="2"></textarea>
+          </label>
+          <label>Tipo *
+            <select name="tipo" required>
+              <option value="PALESTRA">Palestra</option>
+              <option value="OFICINA">Oficina</option>
+              <option value="HACKATHON">Hackathon</option>
+              <option value="SEMINARIO">Seminário</option>
+              <option value="WORKSHOP">Workshop</option>
+              <option value="VISITA_TECNICA">Visita técnica</option>
+              <option value="OUTRO">Outro</option>
+            </select>
+          </label>
+
+          <div class="two-col">
+            <label>Data de início *
+              <input type="date" name="dataInicio" required />
+            </label>
+            <label>Hora de início *
+              <input type="time" name="horaInicio" required />
+            </label>
+          </div>
+          <div class="two-col">
+            <label>Data de fim *
+              <input type="date" name="dataFim" required />
+            </label>
+            <label>Hora de fim *
+              <input type="time" name="horaFim" required />
+            </label>
+          </div>
+
+          <label>Espaço *
+            <select name="espacoId" required></select>
+          </label>
+          <label>Palestrante
+            <input type="text" name="nomePalestrante" maxlength="200" />
+          </label>
+          <label>Monitor
+            <input type="text" name="nomeMonitor" maxlength="200" />
+          </label>
+          <label>Vagas *
+            <input type="number" name="vagas" min="1" required />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <button type="button" class="btn btn-ghost" data-cancel-edit>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="card list-card">
+          <h2>Sessões do evento</h2>
+          <table class="data-table">
+            <thead><tr><th>Título</th><th>Quando</th><th>Espaço</th><th></th></tr></thead>
+            <tbody id="list-sessoes"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
