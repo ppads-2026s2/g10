@@ -89,7 +89,7 @@ O professor olha o **conteúdo** dos commits, não só a quantidade. Cada commit
 |---|---|---|
 | **Henrique** (banco de dados, arquitetura e integração) | Migrações, documentação, backend e front-end simples | ✅ Já enviado: `backend/`, `docs/`, `README.md` |
 | **Gabriel Anthia** (Java + Spring Boot) | Revisão e testes do backend | Rodar `mvn test` localmente e adicionar um teste unitário para a regra "a sessão precisa estar dentro do período do evento" (ainda sem cobertura), em `backend/src/test/java/.../service/SessaoServiceTest.java` |
-| **Membro do frontend #1** | Spec funcional | Revisar e ajustar `docs/spec-tela-gestao-de-eventos.md` conforme o que foi validado com o time |
+| **André Contarelli Lima** (Frontend) | Implementação e integração da interface web (Figma → código) | ✅ Já enviado: `backend/src/main/resources/static/` (reformulação da Gestão Admin no padrão Mackenzie) |
 | **Membro do frontend #2** | Protótipo Figma | Exportar as telas atualizadas de Gestão de Eventos e adicionar em `docs/images/` (com link para o Figma no `README.md` ou na spec) |
 | **Membro do frontend #3** | Evidências de teste | Rodar os cenários de `docs/plano-de-testes-sprint2.md` e anexar prints dos resultados (principalmente os conflitos rejeitados) em `docs/images/`, marcando o resultado de cada cenário no próprio plano |
 
