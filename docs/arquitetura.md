@@ -1,7 +1,8 @@
 # Arquitetura — Sistema de Gestão de Eventos e Auditórios
 
 **Projeto:** Auditório Inteligente
-**Escopo desta entrega (Sprint 2):** decisões técnicas gerais da solução e, em especial, banco de dados + cadastro de espaços, eventos e sessões, com gerenciamento de conflito de uso do espaço físico.
+**Sprint 2:** decisões técnicas gerais da solução e, em especial, banco de dados + cadastro de espaços, eventos e sessões, com gerenciamento de conflito de uso do espaço físico.
+**Sprint 3:** autenticação (senha e Microsoft), permissões por papel, catálogo, inscrição por sessão, fila de espera com promoção automática, notificações/e-mail e gestão das inscrições — ver **Seção 12**.
 
 ---
 
@@ -115,7 +116,9 @@ Nomes de classes e campos seguem o vocabulário do `docs/modelo-dominio.md` e `d
 
 **Vercel não hospeda Spring Boot** — o produto só roda funções serverless em Node.js, Python, Go e Ruby, não um servidor Java de longa duração.
 
-**Decisão para a demo de produção:** hospedar o backend no **Render** (free tier, build automático via Maven, boa integração com variável de ambiente do Supabase). Alternativas avaliadas: Railway (similar, também free tier limitado) e Fly.io (mais controle, exige Dockerfile — mais trabalho pra prazo curto). O Supabase (banco) não muda independente dessa escolha. O frontend, se for uma aplicação separada (React/Next.js), pode continuar na Vercel normalmente.
+**Decisão para a demo de produção:** hospedar o backend no **Render** (plano grátis). Como o Render não tem Java nativo, o build é feito pelo `backend/Dockerfile` (Maven compila e uma imagem só com o Java roda o `.jar`). O Supabase (banco) não muda independente dessa escolha. O frontend definitivo, se for uma aplicação separada (React/Next.js), pode ficar na Vercel: a API já aceita chamadas de outra origem (CORS) e o login é por token, não por cookie.
+
+O plano grátis do Render "dorme" depois de ~15 minutos sem acesso; o primeiro acesso depois disso demora cerca de 50 segundos.
 
 ---
 
@@ -123,10 +126,11 @@ Nomes de classes e campos seguem o vocabulário do `docs/modelo-dominio.md` e `d
 
 | Variável | Descrição |
 |---|---|
-| `DATABASE_URL` | URL JDBC do Postgres do Supabase |
-| `DATABASE_USERNAME` | Usuário do banco |
-| `DATABASE_PASSWORD` | Senha do banco |
+| `DB_URL` | URL JDBC do Postgres do Supabase (Session Pooler) |
+| `DB_USERNAME` | Usuário do banco |
+| `DB_PASSWORD` | Senha do banco |
 | `PORT` | Porta do servidor (padrão 8080; Render define automaticamente) |
+| `JWT_SECRET`, `APP_URL`, `BREVO_API_KEY`, `EMAIL_REMETENTE`, `MICROSOFT_*` | Sprint 3 — ver `docs/configuracao-sprint3.md` |
 
 Nunca commitar credenciais — sempre variáveis de ambiente.
 
@@ -136,27 +140,95 @@ Nunca commitar credenciais — sempre variáveis de ambiente.
 
 - **Unitários** (`SessaoServiceTest`): validam a regra de conflito na camada de serviço, incluindo casos de borda (sessões adjacentes sem sobreposição, sessões em espaços diferentes, espaço online sem checagem).
 - **Integração** (`SessaoRepositoryIT`, via Testcontainers com Postgres real): valida que a `EXCLUDE CONSTRAINT` do banco realmente rejeita um `INSERT` conflitante, mesmo pulando a camada de serviço — a defesa em profundidade.
+- **Sprint 3 — unitários** (`InscricaoServiceTest`, `UsuarioServiceTest`): capacidade, fila e promoção, duplicidade, prazos (antes/depois do início, com relógio simulado), extras e "sala lotada", permissões de cancelamento, login com senha e Microsoft.
+- **Sprint 3 — integração** (`InscricaoConcorrenciaIT`): 10 pessoas se inscrevendo **ao mesmo tempo** numa sessão de 3 vagas resultam em exatamente 3 confirmadas e 7 na fila; e o índice único do banco recusa inscrição duplicada.
+
+`mvn test` roda os unitários. `mvn verify` roda também os de integração (precisa do Docker aberto).
 
 ---
 
 ## 10. Riscos e pendências
 
-1. Hospedagem do backend ainda não provisionada de fato no Render (ver Seção 7) — pendente até a demo de segunda.
-2. Autenticação/autorização não implementada nesta etapa (escopo é só cadastro).
+1. ~~Hospedagem no Render~~ — feita na Sprint 2 (via Docker).
+2. ~~Autenticação/autorização~~ — feita na Sprint 3 (Seção 12).
 3. `nome_palestrante`/`nome_monitor` como texto livre é uma simplificação temporária — normalizar para relação com Pessoa é dívida técnica conhecida, não bloqueante.
-4. Fila de espera de inscrição, check-in e certificado seguem fora do escopo desta entrega (próximas sprints), conforme `docs/casos-de-uso.md`.
+4. ~~Fila de espera~~ — feita na Sprint 3. Check-in e certificado seguem para as próximas sprints, conforme `docs/casos-de-uso.md`.
+5. **Login Microsoft com contas do Mackenzie** pode exigir aprovação da TI (consentimento de administrador). Contas pessoais funcionam sem isso.
+6. **Assistente não é vinculado a sessões específicas**: qualquer assistente registra extras em qualquer sessão do dia. Vincular o monitor à sessão (hoje é só um texto) fica para quando Pessoa/Monitor for formalizado.
+7. **Mudança de papel** vale quando a pessoa recarrega o sistema (o token é renovado ao abrir). Até lá, o token antigo continua com o papel antigo, por no máximo 8 horas.
 
 ---
 
 ## 11. Como rodar localmente
 
-```bash
-export DATABASE_URL="jdbc:postgresql://<host-do-supabase>:5432/postgres"
-export DATABASE_USERNAME="postgres"
-export DATABASE_PASSWORD="<senha-do-projeto-supabase>"
+```powershell
+$env:DB_URL="jdbc:postgresql://<host-do-supabase>:5432/postgres?sslmode=require"
+$env:DB_USERNAME="postgres.<id-do-projeto>"
+$env:DB_PASSWORD="<senha-do-projeto-supabase>"
 
 cd backend
 mvn spring-boot:run
 ```
 
 A aplicação sobe em `http://localhost:8080`; o Flyway cria as tabelas automaticamente na primeira execução.
+
+---
+
+## 12. Sprint 3 — autenticação, inscrições e fila de espera
+
+### 12.1 Autenticação
+
+- **Login por token (JWT)**, não por sessão/cookie: o front definitivo vai rodar separado do backend, e o token no cabeçalho `Authorization: Bearer ...` funciona igual para o front simples de agora e para o futuro. O token é assinado com `JWT_SECRET` (HMAC-SHA256), vale 8 horas e carrega o id, o nome e o **papel** da pessoa.
+- **Senhas** guardadas com BCrypt.
+- **Login Microsoft (OpenID Connect / Entra ID)**: o vai-e-volta com a Microsoft é feito pelo Spring Security. No fim, o sistema acha ou cria o usuário e emite **o mesmo token** do login por senha. Só é ativado quando `MICROSOFT_CLIENT_ID` está configurado.
+- **Organizadores** são contas fixas criadas pela migração V3 (uma por integrante). Participantes se cadastram sozinhos. Assistentes são participantes promovidos por um organizador.
+
+### 12.2 Permissões (quem acessa o quê)
+
+| Rota da API | Público | Participante | Assistente | Organizador |
+|---|:-:|:-:|:-:|:-:|
+| `/api/auth/login`, `/api/auth/cadastro`, `/api/auth/microsoft` | ✅ | ✅ | ✅ | ✅ |
+| `/api/catalogo/**`, `/api/inscricoes/**`, `/api/notificacoes/**`, `/api/auth/me`, `/api/auth/senha`, `/api/auth/renovar` | | ✅ | ✅ | ✅ |
+| `/api/assistente/**` (porta do evento) | | | ✅ | ✅ |
+| `/api/campi`, `/api/predios`, `/api/espacos`, `/api/eventos`, `/api/sessoes` (cadastros) | | | | ✅ |
+| `/api/gestao/**` (dashboard, inscritos), `/api/usuarios/**` (papéis) | | | | ✅ |
+
+Esconder abas no front é só conveniência; **quem barra é a API** (`SecurityConfig`). Além do papel, a service confere a dona da inscrição: um participante só cancela a própria.
+
+### 12.3 Principais rotas novas
+
+| Método e rota | O que faz |
+|---|---|
+| `POST /api/auth/cadastro` · `POST /api/auth/login` | Cria conta de participante / entra. Devolvem `{ token, usuario }` |
+| `GET /api/catalogo/eventos` | Eventos com sessões abertas para inscrição |
+| `GET /api/catalogo/sessoes?eventoId&tipo&tipoEspaco&dataDe&dataAte&texto&somenteComVagas` | Catálogo filtrável, com vagas restantes e a situação de quem está vendo |
+| `POST /api/inscricoes` `{ sessaoId }` | Inscreve: confirma se há vaga, senão coloca na fila |
+| `DELETE /api/inscricoes/{id}` | Cancela a própria inscrição (até a sessão começar) |
+| `GET /api/inscricoes/minhas` | Minhas inscrições, com o momento (futura / em andamento / encerrada) e a posição na fila |
+| `GET /api/gestao/dashboard` | Totais por evento e por sessão (confirmadas, extras, fila, canceladas, ocupação) |
+| `GET /api/gestao/sessoes/{id}/inscricoes?status` · `GET /api/gestao/eventos/{id}/inscricoes?status` | Lista de inscritos |
+| `DELETE /api/gestao/inscricoes/{id}` | Organizador cancela a inscrição de alguém (a pessoa é avisada) |
+| `GET /api/assistente/sessoes` · `POST /api/assistente/sessoes/{id}/extras` `{ email, nome }` | Sessões do dia e registro de extra na porta |
+| `GET /api/notificacoes` · `GET /api/notificacoes/nao-lidas` | Avisos da pessoa logada |
+| `GET /api/usuarios` · `PUT /api/usuarios/{id}/papel` | Lista usuários e muda papéis |
+
+### 12.4 Regras de inscrição e como são garantidas
+
+| Regra | Onde é garantida |
+|---|---|
+| Nunca mais confirmados que vagas (RN03) | `InscricaoService` trava a linha da sessão (`SELECT ... FOR UPDATE`, via `SessaoRepository.findComBloqueioById`) antes de contar. Inscrições simultâneas esperam uma pela outra; a segunda já vê a contagem atualizada. Testado em `InscricaoConcorrenciaIT` |
+| Sem inscrição duplicada (RN06) | Na service (mensagem amigável) **e** no banco: índices únicos parciais `uk_inscricao_ativa_usuario` / `uk_inscricao_ativa_externo` (inscrições canceladas não contam) |
+| Sem inscrição em sessões concomitantes | Na service: antes de inscrever, compara o horário da sessão com as inscrições ativas (confirmadas ou na fila) da pessoa. A linha da pessoa é travada (`UsuarioRepository.findComBloqueioById`), então dois pedidos simultâneos dela para sessões no mesmo horário passam um de cada vez |
+| Fila anda por ordem de chegada (RN05) | Inscrição `EM_ESPERA` ordenada por `criada_em`. Ao cancelar uma confirmada, ou ao aumentar as vagas, os primeiros da fila são confirmados na mesma transação e avisados |
+| Inscrever/cancelar só até a sessão começar | `Sessao.jaComecou(agora)` com o relógio da aplicação (`Clock`) |
+| Não reduzir vagas abaixo dos confirmados (US05) | `SessaoService.atualizar`, com a sessão travada |
+| Extra só com a sessão em andamento e vaga livre | `InscricaoService.registrarExtra`: antes do início → recusado; sem vaga → "Sala lotada". Depois que a sessão começa, a fila não anda mais: vaga que sobra fica para quem está na porta |
+| Evento cancelado cancela as inscrições | `EventoService.excluirOuCancelar` → `InscricaoService.cancelarTodasDoEvento`, avisando cada pessoa com o motivo |
+
+### 12.5 Notificações e e-mail
+
+A notificação é gravada na mesma transação da regra (se a operação falhar, ela some junto). O e-mail é enviado pelo **Brevo** (API HTTPS, porque o Render grátis pode bloquear SMTP) **depois do commit** e em segundo plano (`@TransactionalEventListener(AFTER_COMMIT)` + `@Async`). Uma falha no e-mail nunca desfaz a inscrição. Sem `BREVO_API_KEY`, o e-mail só vai para o log.
+
+### 12.6 Fuso horário
+
+As datas e horas das sessões são guardadas sem fuso, no horário de São Paulo. O servidor do Render roda em UTC, então a aplicação fixa o fuso padrão em `America/Sao_Paulo` ao iniciar (`AuditorioInteligenteApplication`). Isso também corrigiu, nas telas da Sprint 2, o status "Ocupado" no Render, que estava 3 horas adiantado.

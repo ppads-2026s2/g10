@@ -70,3 +70,25 @@ DELETE /api/eventos/{id}?motivo= → exclui ou cancela (ver regra na seção 4)
 ```
 
 Campos de resposta (`EventoResponse`): `id, titulo, descricao, dataInicio, dataFim, status, motivoCancelamento, canceladoEm`.
+
+## 7. Protótipo no Figma
+
+Arquivo do protótipo: [PADS — Figma](https://www.figma.com/design/VzhW39GUDFuyvEEbRnOLRT/PADS)
+
+Telas relacionadas a eventos, exportadas do protótipo (as demais telas estão em `docs/images/`, com prefixo `admin-` ou `aluno-`):
+
+### Criar Novo Evento (administrador)
+
+![Criar Novo Evento](images/admin-novo-evento.png)
+
+### Gestão de Inscrições (administrador)
+
+![Gestão de Inscrições](images/admin-gestao-inscricoes.png)
+
+### Catálogo de Eventos (aluno)
+
+![Catálogo de Eventos](images/aluno-catalogo-eventos.png)
+
+### Descrição do Evento (aluno)
+
+![Descrição do Evento](images/aluno-descricao-evento.png)
