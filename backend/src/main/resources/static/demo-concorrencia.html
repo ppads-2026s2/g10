@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demonstração de concorrência</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .demo { max-width: 980px; margin: 24px auto; padding: 0 16px; }
+    .demo h1 { font-size: 1.4rem; margin: 0 0 4px; }
+    .demo .sub { color: var(--text-muted); margin: 0 0 20px; }
+    .demo .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 18px; }
+    .demo .card h2 { font-size: 1.05rem; margin: 0 0 6px; }
+    .demo .card p { margin: 0 0 12px; color: var(--text-muted); }
+    .demo .linha { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+    .demo label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--text-muted); min-width: 0; }
+    .demo label:has(select) { flex: 1 1 260px; max-width: 460px; }
+    .demo select, .demo input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; min-width: 120px; max-width: 100%; }
+    .demo select { min-width: 0; width: 100%; }
+    .demo .chip { overflow-wrap: anywhere; }
+    .demo code { overflow-wrap: anywhere; }
+    .demo button { padding: 9px 16px; border: 0; border-radius: 8px; background: var(--primary); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    .demo button:disabled { opacity: .5; cursor: default; }
+    .demo .resumo { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    .demo .chip { padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: .9rem; }
+    .demo .ok { background: var(--success-bg); color: var(--success); }
+    .demo .fila { background: var(--warning-bg); color: var(--warning); }
+    .demo .erro { background: var(--danger-bg); color: var(--danger); }
+    .demo .neutro { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .demo table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    .demo th, .demo td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .demo td.num, .demo th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .demo .tabela { overflow-x: auto; }
+    .demo .log { font-size: .85rem; color: var(--text-muted); min-height: 1.2em; }
+  </style>
+</head>
+<body>
+<main class="demo">
+  <h1>Demonstração: inscrições simultâneas</h1>
+  <p class="sub">Página de apoio para o vídeo. Cria alunos de teste e dispara as inscrições <b>todas ao mesmo tempo</b>, como se cada aluno clicasse em "Inscrever" no mesmo instante. Use sessões futuras criadas para a demonstração.</p>
+
+  <section class="card">
+    <h2>1. Preparar alunos de teste</h2>
+    <p>Cria contas de participante (e-mail <code>demo-...@demo.local</code>, senha <code>demo1234</code>). Elas aparecem na aba Usuários do organizador.</p>
+    <div class="linha">
+      <label>Quantos alunos
+        <input id="qtd" type="number" min="2" max="30" value="10">
+      </label>
+      <button id="btnPreparar">Criar alunos</button>
+    </div>
+    <div id="logPreparar" class="log"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Vários alunos disputando a mesma sessão</h2>
+    <p>Todos os alunos pedem a <b>Sessão A</b> no mesmo instante. O esperado: confirmados = vagas da sessão, o resto na fila de espera, em ordem, e nunca mais confirmados do que vagas.</p>
+    <div class="linha">
+      <label>Sessão A
+        <select id="sessaoA" disabled><option>Crie os alunos primeiro</option></select>
+      </label>
+      <button id="btnDisputa" disabled>Disparar inscrições simultâneas</button>
+    </div>
+    <div id="resumoDisputa" class="resumo"></div>
+    <div class="tabela"><table id="tabelaDisputa" hidden>
+      <thead><tr><th>Aluno</th><th>Resultado</th><th class="num">Resposta em</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Um aluno pedindo duas sessões no mesmo horário</h2>
+    <p>Um aluno novo pede a <b>Sessão B</b> e a <b>Sessão C</b> no mesmo instante (por exemplo, duas abas). Se as duas acontecem no mesmo horário, só uma pode ser aceita.</p>
+    <div class="linha">
+      <label>Sessão B
+        <select id="sessaoB" disabled></select>
+      </label>
+      <label>Sessão C
+        <select id="sessaoC" disabled></select>
+      </label>
+      <button id="btnParalelas" disabled>Disparar as duas ao mesmo tempo</button>
+    </div>
+    <div id="avisoParalelas" class="log"></div>
+    <div id="resumoParalelas" class="resumo"></div>
+  </section>
+</main>
+
+<script>
+  const API = "/api";
+  const SENHA = "demo1234";
+  let alunos = [];   // [{ nome, email, token }]
+  let sessoes = [];  // catálogo
+
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(texto) {
+    return String(texto ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  /** Chamada à API que nunca lança erro: devolve { ok, status, corpo }. */
+  async function chamar(caminho, { metodo = "GET", token, corpo } = {}) {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
+    try {
+      const res = await fetch(API + caminho, {
+        method: metodo, headers, body: corpo ? JSON.stringify(corpo) : undefined,
+      });
+      const texto = await res.text();
+      let json = null;
+      try { json = texto ? JSON.parse(texto) : null; } catch (e) { json = null; }
+      return { ok: res.ok, status: res.status, corpo: json };
+    } catch (e) {
+      return { ok: false, status: 0, corpo: { mensagem: "Falha de rede: " + e.message } };
+    }
+  }
+
+  function mensagemDe(r) {
+    return (r.corpo && r.corpo.mensagem) || ("Erro " + r.status);
+  }
+
+  async function criarAluno(rotulo) {
+    const marca = Date.now().toString(36);
+    const email = `demo-${marca}-${rotulo}@demo.local`.toLowerCase();
+    const nome = `Aluno demo ${rotulo}`;
+    const r = await chamar("/auth/cadastro", { metodo: "POST", corpo: { nome, email, senha: SENHA } });
+    if (!r.ok) throw new Error(mensagemDe(r));
+    return { nome, email, token: r.corpo.token };
+  }
+
+  function horario(s) {
+    const [a, m, d] = s.dataInicio.split("-");
+    return `${d}/${m} ${s.horaInicio.slice(0, 5)}–${s.horaFim.slice(0, 5)}`;
+  }
+
+  function inicio(s) { return new Date(`${s.dataInicio}T${s.horaInicio}`); }
+  function fim(s) { return new Date(`${s.dataFim}T${s.horaFim}`); }
+
+  async function carregarSessoes() {
+    const r = await chamar("/catalogo/sessoes", { token: alunos[0].token });
+    if (!r.ok) throw new Error(mensagemDe(r));
+    sessoes = r.corpo;
+    const opcoes = sessoes.length
+      ? sessoes.map((s) => `<option value="${s.sessaoId}">${escapeHtml(s.titulo)} — ${horario(s)} — ${s.vagasRestantes}/${s.vagas} vagas livres, ${s.emEspera} na fila</option>`).join("")
+      : "<option value=''>Nenhuma sessão aberta no catálogo</option>";
+    for (const id of ["sessaoA", "sessaoB", "sessaoC"]) {
+      const atual = $(id).value;
+      $(id).innerHTML = opcoes;
+      if (atual && sessoes.some((s) => String(s.sessaoId) === atual)) $(id).value = atual;
+      $(id).disabled = !sessoes.length;
+    }
+    if (sessoes.length > 1 && $("sessaoB").value === $("sessaoC").value) {
+      $("sessaoC").selectedIndex = 1;
+    }
+    $("btnDisputa").disabled = !sessoes.length;
+    $("btnParalelas").disabled = sessoes.length < 2;
+    avisarSobreposicao();
+  }
+
+  function avisarSobreposicao() {
+    const b = sessoes.find((s) => String(s.sessaoId) === $("sessaoB").value);
+    const c = sessoes.find((s) => String(s.sessaoId) === $("sessaoC").value);
+    if (!b || !c) { $("avisoParalelas").textContent = ""; return; }
+    if (b.sessaoId === c.sessaoId) {
+      $("avisoParalelas").textContent = "Escolha duas sessões diferentes.";
+    } else if (inicio(b) < fim(c) && inicio(c) < fim(b)) {
+      $("avisoParalelas").textContent = "As duas sessões acontecem no mesmo horário: só uma deve ser aceita.";
+    } else {
+      $("avisoParalelas").textContent = "Atenção: estas sessões NÃO se sobrepõem, então as duas serão aceitas. Para a demonstração, escolha duas no mesmo horário.";
+    }
+  }
+
+  $("sessaoB").addEventListener("change", avisarSobreposicao);
+  $("sessaoC").addEventListener("change", avisarSobreposicao);
+
+  $("btnPreparar").addEventListener("click", async () => {
+    const qtd = Math.max(2, Math.min(30, Number($("qtd").value) || 10));
+    $("btnPreparar").disabled = true;
+    alunos = [];
+    try {
+      for (let i = 1; i <= qtd; i++) {
+        $("logPreparar").textContent = `Criando aluno ${i} de ${qtd}...`;
+        alunos.push(await criarAluno(String(i).padStart(2, "0")));
+      }
+      $("logPreparar").textContent = `${qtd} alunos criados. Carregando o catálogo...`;
+      await carregarSessoes();
+      $("logPreparar").textContent = `${qtd} alunos criados e prontos.`;
+    } catch (e) {
+      $("logPreparar").textContent = "Erro: " + e.message;
+    } finally {
+      $("btnPreparar").disabled = false;
+    }
+  });
+
+  $("btnDisputa").addEventListener("click", async () => {
+    const sessaoId = Number($("sessaoA").value);
+    const sessao = sessoes.find((s) => s.sessaoId === sessaoId);
+    $("btnDisputa").disabled = true;
+    $("resumoDisputa").innerHTML = `<span class="chip neutro">Disparando ${alunos.length} pedidos ao mesmo tempo...</span>`;
+
+    const t0 = performance.now();
+    // Promise.all dispara todos os fetch de uma vez, sem esperar um pelo outro.
+    const respostas = await Promise.all(alunos.map(async (aluno) => {
+      const r = await chamar("/inscricoes", { metodo: "POST", token: aluno.token, corpo: { sessaoId } });
+      return { aluno, r, ms: Math.round(performance.now() - t0) };
+    }));
+
+    let confirmadas = 0, naFila = 0, recusadas = 0;
+    const linhas = respostas
+      .sort((x, y) => x.ms - y.ms)
+      .map(({ aluno, r, ms }) => {
+        let resultado;
+        if (r.ok && r.corpo.status === "CONFIRMADA") {
+          confirmadas++;
+          resultado = `<span class="chip ok">Confirmada</span>`;
+        } else if (r.ok && r.corpo.status === "EM_ESPERA") {
+          naFila++;
+          resultado = `<span class="chip fila">Fila de espera — posição ${r.corpo.posicaoFila}</span>`;
+        } else {
+          recusadas++;
+          resultado = `<span class="chip erro">${escapeHtml(mensagemDe(r))}</span>`;
+        }
+        return `<tr><td>${escapeHtml(aluno.nome)}</td><td>${resultado}</td><td class="num">${ms} ms</td></tr>`;
+      });
+    $("tabelaDisputa").querySelector("tbody").innerHTML = linhas.join("");
+    $("tabelaDisputa").hidden = false;
+
+    await carregarSessoes();
+    const depois = sessoes.find((s) => s.sessaoId === sessaoId);
+    const vagas = depois ? depois.vagas : (sessao ? sessao.vagas : "?");
+    $("resumoDisputa").innerHTML =
+      `<span class="chip neutro">${alunos.length} pedidos simultâneos</span>` +
+      `<span class="chip ok">${confirmadas} confirmadas</span>` +
+      `<span class="chip fila">${naFila} na fila</span>` +
+      (recusadas ? `<span class="chip erro">${recusadas} recusadas</span>` : "") +
+      (depois ? `<span class="chip neutro">Sessão agora: ${depois.vagas - depois.vagasRestantes} de ${vagas} vagas ocupadas, ${depois.emEspera} na fila</span>` : "");
+    $("btnDisputa").disabled = false;
+  });
+
+  $("btnParalelas").addEventListener("click", async () => {
+    const idB = Number($("sessaoB").value);
+    const idC = Number($("sessaoC").value);
+    if (idB === idC) { avisarSobreposicao(); return; }
+    $("btnParalelas").disabled = true;
+    $("resumoParalelas").innerHTML = `<span class="chip neutro">Criando um aluno novo e disparando os dois pedidos...</span>`;
+    try {
+      const aluno = await criarAluno("paralelo-" + Math.random().toString(36).slice(2, 6));
+      const [rB, rC] = await Promise.all([
+        chamar("/inscricoes", { metodo: "POST", token: aluno.token, corpo: { sessaoId: idB } }),
+        chamar("/inscricoes", { metodo: "POST", token: aluno.token, corpo: { sessaoId: idC } }),
+      ]);
+      const nome = (id) => escapeHtml((sessoes.find((s) => s.sessaoId === id) || {}).titulo || ("Sessão " + id));
+      const chip = (id, r) => r.ok
+        ? `<span class="chip ${r.corpo.status === "CONFIRMADA" ? "ok" : "fila"}">${nome(id)}: ${r.corpo.status === "CONFIRMADA" ? "aceita (confirmada)" : "aceita (fila de espera)"}</span>`
+        : `<span class="chip erro">${nome(id)}: recusada — ${escapeHtml(mensagemDe(r))}</span>`;
+      $("resumoParalelas").innerHTML = `<span class="chip neutro">${escapeHtml(aluno.nome)}</span>` + chip(idB, rB) + chip(idC, rC);
+      await carregarSessoes();
+    } catch (e) {
+      $("resumoParalelas").innerHTML = `<span class="chip erro">Erro: ${escapeHtml(e.message)}</span>`;
+    } finally {
+      $("btnParalelas").disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
