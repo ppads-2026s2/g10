@@ -13,13 +13,14 @@
 
     <groupId>br.edu.mackenzie</groupId>
     <artifactId>auditorio-inteligente</artifactId>
-    <version>0.1.0-SPRINT2</version>
+    <version>0.2.0-SPRINT3</version>
     <packaging>jar</packaging>
 
     <name>auditorio-inteligente</name>
     <description>
         Sistema de gestao de espacos, eventos e sessoes do Auditorio Inteligente (FCI).
         Sprint 2: cadastro de espacos/eventos/sessoes com gerenciamento de conflito de uso do espaco fisico.
+        Sprint 3: autenticacao (senha e Microsoft), catalogo, inscricoes por sessao, fila de espera e notificacoes.
     </description>
 
     <properties>
@@ -63,10 +64,33 @@
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
+        <!-- Seguranca: login, papeis (organizador/assistente/participante) e protecao das rotas -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- Token JWT do proprio sistema (gera e valida o "Authorization: Bearer ...") -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
+
+        <!-- Login com a conta Microsoft (OpenID Connect / Entra ID) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-client</artifactId>
+        </dependency>
+
         <!-- Testes unitarios -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
 
@@ -106,6 +130,14 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!--
+                Roda os testes *IT (com Postgres real via Testcontainers) no "mvn verify".
+                Precisam do Docker aberto. O "mvn test" continua rodando só os testes de unidade.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
             </plugin>
         </plugins>
     </build>
