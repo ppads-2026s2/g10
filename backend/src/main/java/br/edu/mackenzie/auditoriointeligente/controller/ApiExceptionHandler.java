@@ -1,11 +1,14 @@
 package br.edu.mackenzie.auditoriointeligente.controller;
 
+import br.edu.mackenzie.auditoriointeligente.service.exception.AcessoNegadoException;
 import br.edu.mackenzie.auditoriointeligente.service.exception.ConflitoDeHorarioException;
+import br.edu.mackenzie.auditoriointeligente.service.exception.CredenciaisInvalidasException;
 import br.edu.mackenzie.auditoriointeligente.service.exception.RecursoNaoEncontradoException;
 import br.edu.mackenzie.auditoriointeligente.service.exception.RegraDeNegocioException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -35,8 +38,38 @@ public class ApiExceptionHandler {
                     "Esse espaço já tem uma sessão cadastrada em um horário que conflita com o período informado. "
                             + "Se você tentou salvar duas vezes seguidas, é só atualizar a lista e conferir.");
         }
+        // RN06 — mesma rede de segurança para inscrição duplicada (ex.: duplo clique em "Inscrever").
+        if (causaRaiz != null && (causaRaiz.contains("uk_inscricao_ativa_usuario")
+                || causaRaiz.contains("uk_inscricao_ativa_externo"))) {
+            return responder(HttpStatus.CONFLICT, "Essa pessoa já tem uma inscrição ativa nesta sessão.");
+        }
+        if (causaRaiz != null && causaRaiz.contains("uk_usuario_email")) {
+            return responder(HttpStatus.CONFLICT, "Já existe uma conta com esse e-mail.");
+        }
         return responder(HttpStatus.CONFLICT,
                 "Não foi possível salvar: os dados violam uma regra de integridade do banco.");
+    }
+
+    @ExceptionHandler(CredenciaisInvalidasException.class)
+    public ResponseEntity<Map<String, Object>> tratarCredenciais(CredenciaisInvalidasException ex) {
+        return responder(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
+
+    @ExceptionHandler(AcessoNegadoException.class)
+    public ResponseEntity<Map<String, Object>> tratarAcessoNegado(AcessoNegadoException ex) {
+        return responder(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    /** Transições de estado inválidas das entidades (ex.: cancelar o que já está cancelado). */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, Object>> tratarEstadoInvalido(IllegalStateException ex) {
+        return responder(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /** JSON malformado ou valor inválido (ex.: papel que não existe). */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> tratarCorpoInvalido(HttpMessageNotReadableException ex) {
+        return responder(HttpStatus.BAD_REQUEST, "Dados enviados em formato inválido.");
     }
 
     @ExceptionHandler(RecursoNaoEncontradoException.class)

@@ -59,7 +59,7 @@ class SessaoRepositoryIT {
 
     @Test
     void deveRejeitarNoBancoDuasSessoesComHorarioSobrepostoNoMesmoEspacoFisico() {
-        Campus campus = campusRepository.save(new Campus("Campus Higienópolis", "São Paulo"));
+        Campus campus = campusRepository.save(new Campus("Campus Higienópolis (teste de conflito)", "São Paulo"));
         Predio predio = predioRepository.save(new Predio(campus, "Prédio 31"));
 
         Espaco auditorio = new Espaco("Auditório Ruy Barbosa", TipoEspaco.FISICO);
@@ -92,7 +92,7 @@ class SessaoRepositoryIT {
 
     @Test
     void devePermitirNoBancoSessoesAdjacentesSemSobreposicao() {
-        Campus campus = campusRepository.save(new Campus("Campus Higienópolis", "São Paulo"));
+        Campus campus = campusRepository.save(new Campus("Campus Higienópolis (teste de adjacentes)", "São Paulo"));
         Predio predio = predioRepository.save(new Predio(campus, "Prédio 33"));
 
         Espaco sala = new Espaco("Sala 12", TipoEspaco.FISICO);

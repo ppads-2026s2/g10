@@ -104,6 +104,18 @@ public class Evento {
     }
 
     /**
+     * O evento ainda recebe inscrições: não foi cancelado nem encerrado, e a data de fim
+     * não passou. (A checagem de horário de cada sessão é feita à parte.)
+     */
+    public boolean aceitaInscricoes(LocalDate hoje) {
+        return status == StatusEvento.ABERTO && !hoje.isAfter(dataFim);
+    }
+
+    public boolean isCancelado() {
+        return status == StatusEvento.CANCELADO;
+    }
+
+    /**
      * Regra de negócio combinada com o professor: cancelar exige motivo e marca a data.
      * Quem chama isso (a service) é responsável por já ter validado que o evento
      * ainda não começou e por disparar a notificação aos inscritos.

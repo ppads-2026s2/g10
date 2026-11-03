@@ -8,6 +8,7 @@ import br.edu.mackenzie.auditoriointeligente.repository.SessaoRepository;
 import br.edu.mackenzie.auditoriointeligente.service.exception.RecursoNaoEncontradoException;
 import br.edu.mackenzie.auditoriointeligente.service.exception.RegraDeNegocioException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -19,10 +20,13 @@ public class EventoService {
 
     private final EventoRepository eventoRepository;
     private final SessaoRepository sessaoRepository;
+    private final InscricaoService inscricaoService;
 
-    public EventoService(EventoRepository eventoRepository, SessaoRepository sessaoRepository) {
+    public EventoService(EventoRepository eventoRepository, SessaoRepository sessaoRepository,
+                         InscricaoService inscricaoService) {
         this.eventoRepository = eventoRepository;
         this.sessaoRepository = sessaoRepository;
+        this.inscricaoService = inscricaoService;
     }
 
     public List<Evento> listarTodos() {
@@ -49,6 +53,11 @@ public class EventoService {
         return eventoRepository.save(existente);
     }
 
+    /**
+     * Sprint 3: ao cancelar, todas as inscrições ativas das sessões do evento são canceladas e
+     * cada participante recebe notificação + e-mail com o motivo (o TODO da Sprint 2).
+     */
+    @Transactional
     public void excluirOuCancelar(Long id, String motivoCancelamento) {
         Evento evento = buscarPorId(id);
         List<Sessao> sessoesDoEvento = sessaoRepository.findByEventoId(id);
@@ -65,6 +74,7 @@ public class EventoService {
         if (podeTerInscritos) {
             evento.cancelar(motivoCancelamento, Instant.now());
             eventoRepository.save(evento);
+            inscricaoService.cancelarTodasDoEvento(evento, motivoCancelamento);
         } else {
             eventoRepository.delete(evento);
         }

@@ -215,4 +215,14 @@ public class Sessao {
     public boolean jaComecou(LocalDateTime agora) {
         return !agora.isBefore(getPeriodoInicio());
     }
+
+    /** O horário de término já passou. */
+    public boolean jaTerminou(LocalDateTime agora) {
+        return !agora.isBefore(getPeriodoFim());
+    }
+
+    /** Começou e ainda não terminou — usado no registro de extras pelo assistente. */
+    public boolean estaEmAndamento(LocalDateTime agora) {
+        return jaComecou(agora) && !jaTerminou(agora);
+    }
 }

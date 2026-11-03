@@ -20,6 +20,6 @@ public record SessaoRequest(
         @NotNull(message = "Espaço é obrigatório") Long espacoId,
         String nomePalestrante,
         String nomeMonitor,
-        @Positive(message = "Vagas deve ser maior que zero") Integer vagas
+        @NotNull(message = "Vagas é obrigatório") @Positive(message = "Vagas deve ser maior que zero") Integer vagas
 ) {
 }

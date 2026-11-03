@@ -27,16 +27,22 @@ import static org.mockito.Mockito.when;
 class SessaoServiceTest {
 
     private SessaoRepository sessaoRepository;
+    private InscricaoService inscricaoService;
     private SessaoService sessaoService;
 
     private Espaco auditorio;
     private Espaco salaOnline;
     private Evento evento;
 
+    // Os espaços destes testes não têm id (não foram salvos), então findByEspacoId recebe null.
+    // Por isso os stubs usam any() — anyLong() não aceita null no Mockito 5.
     @BeforeEach
     void setUp() {
         sessaoRepository = Mockito.mock(SessaoRepository.class);
-        sessaoService = new SessaoService(sessaoRepository);
+        // Sprint 3: a SessaoService consulta as inscrições para validar alteração de vagas.
+        // Nestes testes de conflito não há inscritos, então o mock devolve 0 confirmadas.
+        inscricaoService = Mockito.mock(InscricaoService.class);
+        sessaoService = new SessaoService(sessaoRepository, inscricaoService);
 
         auditorio = new Espaco("Auditório Ruy Barbosa", TipoEspaco.FISICO);
         salaOnline = new Espaco("Sala virtual - Teams", TipoEspaco.ONLINE);
@@ -54,7 +60,7 @@ class SessaoServiceTest {
         Sessao existente = sessaoDe(auditorio,
                 LocalDate.of(2026, 10, 20), LocalTime.of(14, 0),
                 LocalDate.of(2026, 10, 20), LocalTime.of(16, 0));
-        when(sessaoRepository.findByEspacoId(anyLong())).thenReturn(List.of(existente));
+        when(sessaoRepository.findByEspacoId(any())).thenReturn(List.of(existente));
 
         Sessao novaComConflito = sessaoDe(auditorio,
                 LocalDate.of(2026, 10, 20), LocalTime.of(15, 0),
@@ -73,7 +79,7 @@ class SessaoServiceTest {
         Sessao existente = sessaoDe(auditorio,
                 LocalDate.of(2026, 10, 20), LocalTime.of(14, 0),
                 LocalDate.of(2026, 10, 20), LocalTime.of(16, 0));
-        when(sessaoRepository.findByEspacoId(anyLong())).thenReturn(List.of(existente));
+        when(sessaoRepository.findByEspacoId(any())).thenReturn(List.of(existente));
         when(sessaoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Sessao adjacente = sessaoDe(auditorio,
@@ -95,7 +101,7 @@ class SessaoServiceTest {
                 LocalDate.of(2026, 10, 20), LocalTime.of(16, 0));
         // findByEspacoId(auditorio.getId()) não deve nem retornar essa sessão de outro espaço,
         // mas simulamos o repositório já filtrando por espaço, como a query realmente faz.
-        when(sessaoRepository.findByEspacoId(anyLong())).thenReturn(List.of());
+        when(sessaoRepository.findByEspacoId(any())).thenReturn(List.of());
         when(sessaoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Sessao novaNoAuditorioOriginal = sessaoDe(auditorio,
@@ -122,7 +128,7 @@ class SessaoServiceTest {
 
         assertThat(salva).isNotNull();
         // Nem chega a consultar o repositório por sessões existentes, já que é online.
-        Mockito.verify(sessaoRepository, Mockito.never()).findByEspacoId(anyLong());
+        Mockito.verify(sessaoRepository, Mockito.never()).findByEspacoId(any());
     }
 
     @Test
@@ -131,7 +137,7 @@ class SessaoServiceTest {
         Sessao hackathon = sessaoDe(auditorio,
                 LocalDate.of(2026, 10, 20), LocalTime.of(9, 0),
                 LocalDate.of(2026, 10, 21), LocalTime.of(18, 0));
-        when(sessaoRepository.findByEspacoId(anyLong())).thenReturn(List.of(hackathon));
+        when(sessaoRepository.findByEspacoId(any())).thenReturn(List.of(hackathon));
 
         // Uma palestra pontual no meio do segundo dia do hackathon
         Sessao palestraNoMeio = sessaoDe(auditorio,
@@ -160,8 +166,8 @@ class SessaoServiceTest {
         // Simula que já tem um id (persistida)
         setId(existente, 42L);
 
-        when(sessaoRepository.findById(42L)).thenReturn(java.util.Optional.of(existente));
-        when(sessaoRepository.findByEspacoId(anyLong())).thenReturn(List.of(existente));
+        when(sessaoRepository.findComBloqueioById(42L)).thenReturn(java.util.Optional.of(existente));
+        when(sessaoRepository.findByEspacoId(any())).thenReturn(List.of(existente));
         when(sessaoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // Atualização que mantém o mesmo horário — não deve disparar conflito consigo mesma.
@@ -172,6 +178,44 @@ class SessaoServiceTest {
         Sessao resultado = sessaoService.atualizar(42L, dadosAtualizados);
 
         assertThat(resultado).isNotNull();
+    }
+
+    @Test
+    void naoDevePermitirReduzirVagasAbaixoDasInscricoesConfirmadas() {
+        Sessao existente = sessaoDe(auditorio,
+                LocalDate.of(2026, 10, 20), LocalTime.of(14, 0),
+                LocalDate.of(2026, 10, 20), LocalTime.of(16, 0));
+        setId(existente, 42L);
+        when(sessaoRepository.findComBloqueioById(42L)).thenReturn(java.util.Optional.of(existente));
+        when(inscricaoService.contarConfirmadas(42L)).thenReturn(50L);
+
+        Sessao comMenosVagas = new Sessao(evento, "Sessão de teste", TipoSessao.PALESTRA,
+                LocalDate.of(2026, 10, 20), LocalTime.of(14, 0),
+                LocalDate.of(2026, 10, 20), LocalTime.of(16, 0), auditorio, 40);
+
+        assertThatThrownBy(() -> sessaoService.atualizar(42L, comMenosVagas))
+                .isInstanceOf(br.edu.mackenzie.auditoriointeligente.service.exception.RegraDeNegocioException.class)
+                .hasMessageContaining("50 inscrições confirmadas");
+    }
+
+    @Test
+    void aoAumentarVagasDevePromoverAFilaDeEspera() {
+        Sessao existente = sessaoDe(auditorio,
+                LocalDate.of(2026, 10, 20), LocalTime.of(14, 0),
+                LocalDate.of(2026, 10, 20), LocalTime.of(16, 0)); // 60 vagas
+        setId(existente, 42L);
+        when(sessaoRepository.findComBloqueioById(42L)).thenReturn(java.util.Optional.of(existente));
+        when(sessaoRepository.findByEspacoId(any())).thenReturn(List.of(existente));
+        when(sessaoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(inscricaoService.contarConfirmadas(42L)).thenReturn(60L);
+
+        Sessao comMaisVagas = new Sessao(evento, "Sessão de teste", TipoSessao.PALESTRA,
+                LocalDate.of(2026, 10, 20), LocalTime.of(14, 0),
+                LocalDate.of(2026, 10, 20), LocalTime.of(16, 0), auditorio, 80);
+
+        sessaoService.atualizar(42L, comMaisVagas);
+
+        Mockito.verify(inscricaoService).promoverFila(existente);
     }
 
     private void setId(Sessao sessao, Long id) {

@@ -6,6 +6,7 @@ import br.edu.mackenzie.auditoriointeligente.service.exception.ConflitoDeHorario
 import br.edu.mackenzie.auditoriointeligente.service.exception.RecursoNaoEncontradoException;
 import br.edu.mackenzie.auditoriointeligente.service.exception.RegraDeNegocioException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,11 +16,14 @@ import java.util.Optional;
 public class SessaoService {
 
     private final SessaoRepository sessaoRepository;
+    private final InscricaoService inscricaoService;
 
-    public SessaoService(SessaoRepository sessaoRepository) {
+    public SessaoService(SessaoRepository sessaoRepository, InscricaoService inscricaoService) {
         this.sessaoRepository = sessaoRepository;
+        this.inscricaoService = inscricaoService;
     }
 
+    @Transactional
     public Sessao criar(Sessao novaSessao) {
         validarPeriodo(novaSessao);
         validarPeriodoDentroDoEvento(novaSessao);
@@ -32,9 +36,23 @@ public class SessaoService {
         return sessaoRepository.findByEventoId(eventoId);
     }
 
+    /**
+     * Sprint 3 — regras de vagas (US05):
+     *  - não pode reduzir as vagas abaixo do número de inscrições já confirmadas;
+     *  - se aumentar as vagas, os primeiros da fila de espera são promovidos automaticamente.
+     * A sessão é travada no banco durante a alteração, como em toda operação que mexe na ocupação.
+     */
+    @Transactional
     public Sessao atualizar(Long sessaoId, Sessao dadosAtualizados) {
-        Sessao existente = sessaoRepository.findById(sessaoId)
-                .orElseThrow(() -> new IllegalArgumentException("Sessão não encontrada: " + sessaoId));
+        Sessao existente = sessaoRepository.findComBloqueioById(sessaoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Sessão não encontrada: " + sessaoId));
+
+        long confirmadas = inscricaoService.contarConfirmadas(sessaoId);
+        if (dadosAtualizados.getVagas() < confirmadas) {
+            throw new RegraDeNegocioException("Não é possível reduzir para " + dadosAtualizados.getVagas()
+                    + " vagas: a sessão já tem " + confirmadas + " inscrições confirmadas.");
+        }
+        boolean aumentouVagas = dadosAtualizados.getVagas() > existente.getVagas();
 
         validarPeriodo(dadosAtualizados);
         validarPeriodoDentroDoEvento(dadosAtualizados);
@@ -56,17 +74,29 @@ public class SessaoService {
         existente.setNomeMonitor(dadosAtualizados.getNomeMonitor());
         existente.setParticipaDeConflito(dadosAtualizados.isParticipaDeConflito());
 
-        return sessaoRepository.save(existente);
+        Sessao salva = sessaoRepository.save(existente);
+        if (aumentouVagas) {
+            inscricaoService.promoverFila(salva);
+        }
+        return salva;
     }
 
+    @Transactional
     public void excluir(Long sessaoId) {
-        Sessao existente = sessaoRepository.findById(sessaoId)
+        // Travada: uma inscrição feita neste mesmo instante não pode escapar da checagem abaixo
+        // e ser apagada junto (a tabela inscricao tem "on delete cascade").
+        Sessao existente = sessaoRepository.findComBloqueioById(sessaoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Sessão não encontrada: " + sessaoId));
 
         if (existente.jaComecou(LocalDateTime.now())) {
             throw new RegraDeNegocioException(
                     "Não é possível excluir a sessão '" + existente.getTitulo()
                             + "': ela já começou ou já foi concluída.");
+        }
+        if (inscricaoService.temInscricoesAtivas(sessaoId)) {
+            throw new RegraDeNegocioException(
+                    "Não é possível excluir a sessão '" + existente.getTitulo() + "': ela tem inscrições ativas. "
+                            + "Cancele as inscrições na Gestão de inscrições antes de excluir.");
         }
 
         sessaoRepository.delete(existente);
