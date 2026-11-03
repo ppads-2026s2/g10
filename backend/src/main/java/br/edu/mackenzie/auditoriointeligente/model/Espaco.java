@@ -1,5 +1,6 @@
 package br.edu.mackenzie.auditoriointeligente.model;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -41,8 +42,9 @@ public class Espaco {
     // anotação, o Hibernate pode não saber converter List<String> corretamente.
 
     @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(name = "recursos")
-    private List<String> recursos;
+    // Nunca nulo: a coluna é NOT NULL no banco (V1). Sem recursos = lista vazia.
+    @Column(name = "recursos", nullable = false)
+    private List<String> recursos = new ArrayList<>();
 
     @Column(name = "plataforma_online", length = 80)
     private String plataformaOnline;
@@ -106,7 +108,7 @@ public class Espaco {
     }
 
     public void setRecursos(List<String> recursos) {
-        this.recursos = recursos;
+        this.recursos = recursos == null ? new ArrayList<>() : new ArrayList<>(recursos);
     }
 
     public String getPlataformaOnline() {
