@@ -191,5 +191,6 @@ Ver `docs/arquitetura.md`, seção "Hospedagem". Resumo:
 - `docs/configuracao-sprint3.md` — contas, JWT, e-mail (Brevo) e login Microsoft
 - `docs/plano-de-testes-sprint3.md` — roteiro de testes manuais da Sprint 3
 - `docs/plano-de-commits-sprint3.md` — commits, conserto da `main`, deploy e tag da Sprint 3
+- `docs/guia-de-passagem.md` — como o grupo monta a própria estrutura (Supabase, Render, Brevo, Microsoft)
 - `docs/roteiro-video-sprint3.md` — roteiro do vídeo de demonstração (concorrência, sessões concomitantes e fila)
 - `/demo-concorrencia.html` (no site) — página de apoio ao vídeo: dispara inscrições simultâneas
