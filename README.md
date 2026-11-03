@@ -2,7 +2,18 @@
 
 Sistema de gestão de espaços, eventos e sessões da FCI (Faculdade de Computação e Informática).
 
-**Entrega atual (Sprint 2):** cadastro de Campus/Prédio/Espaço/Evento/Sessão, com gerenciamento de conflito de uso do espaço físico.
+**Sprint 2:** cadastro de Campus/Prédio/Espaço/Evento/Sessão, com gerenciamento de conflito de uso do espaço físico.
+
+**Entrega atual (Sprint 3):** o aluno encontra atividades e reserva a vaga.
+- Login com e-mail e senha ou **conta Microsoft**, e permissões por papel (organizador, assistente, participante)
+- **Catálogo** de eventos e sessões com filtros (evento, tipo, formato, datas, busca, só com vagas)
+- **Inscrição e cancelamento por sessão**, com controle de capacidade e sem inscrição duplicada
+- **Fila de espera** com promoção automática, avisada por notificação no sistema e **e-mail**
+- **Minhas inscrições** (atual, inscrito, já participei, canceladas)
+- **Gestão das inscrições** por evento e sessão (dashboard, lista de inscritos, cancelamento)
+- **Porta do evento**: o assistente registra "extras" pelo celular quando sobra vaga depois do início
+
+Configuração (Brevo, Microsoft, `JWT_SECRET`): `docs/configuracao-sprint3.md`. Logins dos organizadores: mesmo documento, item 1.
 
 Este README é o guia de onboarding técnico do grupo — leia antes de mexer no backend.
 
@@ -105,12 +116,12 @@ curl -X POST http://localhost:8080/api/campi -H "Content-Type: application/json"
 ```bash
 mvn test
 ```
-Roda os testes unitários (`SessaoServiceTest`) — não precisa de banco nem Docker, usa mocks.
+Roda os testes unitários (`SessaoServiceTest`, `InscricaoServiceTest`, `UsuarioServiceTest`) — não precisa de banco nem Docker, usa mocks.
 
 ```bash
 mvn verify
 ```
-Também roda o teste de integração (`SessaoRepositoryIT`), que sobe um Postgres real via Testcontainers — **precisa do Docker Desktop instalado e aberto** na sua máquina. Se não tiver Docker, pule esse comando (não é obrigatório para o dia a dia, só uma segunda camada de confiança).
+Também roda os testes de integração (`SessaoRepositoryIT` e `InscricaoConcorrenciaIT` — 10 pessoas disputando 3 vagas ao mesmo tempo), que sobem um Postgres real via Testcontainers — **precisa do Docker Desktop instalado e aberto** na sua máquina. Se não tiver Docker, pule esse comando (não é obrigatório para o dia a dia, só uma segunda camada de confiança).
 
 ---
 
@@ -127,7 +138,14 @@ Também roda o teste de integração (`SessaoRepositoryIT`), que sobe um Postgre
 | `service/EspacoService.java` | Validações condicionais (Físico precisa de prédio+capacidade; Online precisa de plataforma) e cálculo do status "Ocupado" em tempo real. |
 | `controller/*.java` | Os endpoints REST — mapeamento simples de HTTP para as services. |
 | `controller/ApiExceptionHandler.java` | Como os erros de negócio viram respostas HTTP (409, 404, 400). |
-| `test/.../SessaoServiceTest.java` | Os 7 cenários de teste da regra de conflito — bom pra entender casos de borda (sessões adjacentes, sessão de 2 dias, etc.). |
+| `test/.../SessaoServiceTest.java` | Os cenários de teste da regra de conflito — bom pra entender casos de borda (sessões adjacentes, sessão de 2 dias, etc.). |
+| **Sprint 3** | |
+| `docs/diagrama-de-classes.md` | As classes novas e o ciclo de vida da inscrição, em diagrama. |
+| `service/InscricaoService.java` | **O coração da Sprint 3**: capacidade, fila de espera, promoção, cancelamento, extras. Note o `travarSessao` antes de contar as vagas. |
+| `db/migration/V3__usuarios_e_inscricoes.sql` | Tabelas novas e os índices que impedem inscrição duplicada direto no banco. |
+| `security/SecurityConfig.java` | Quem pode acessar cada rota da API, por papel. |
+| `security/LoginMicrosoftSucessoHandler.java` | O que acontece quando alguém volta do login da Microsoft. |
+| `test/.../InscricaoServiceTest.java` | As regras de inscrição em forma de teste, com relógio simulado (antes/depois do início da sessão). |
 
 ---
 
@@ -143,9 +161,9 @@ Também roda o teste de integração (`SessaoRepositoryIT`), que sobe um Postgre
 
 ---
 
-## 7. Fluxo de commits (Sprint 2)
+## 7. Fluxo de commits
 
-Ver `docs/plano-de-commits-sprint2.md` — cada membro tem uma parte específica pra commitar em seu próprio nome, já que o professor exige isso nesta entrega.
+Sprint 3: ver `docs/plano-de-commits-sprint3.md` (branch `SPRINT3`, conserto da `main`, deploy e tag). A instalação do Git e o passo a passo básico estão em `docs/plano-de-commits-sprint2.md`.
 
 **Antes de commitar sua parte:** revise e entenda o código que está assinando (não só aceite pronto) — o professor pode perguntar sobre qualquer trecho na apresentação.
 
@@ -153,11 +171,11 @@ Ver `docs/plano-de-commits-sprint2.md` — cada membro tem uma parte específica
 
 ## 8. Hospedagem (Render)
 
-Ver `docs/arquitetura.md`, seção "Hospedagem", pro passo a passo completo. Resumo:
+Ver `docs/arquitetura.md`, seção "Hospedagem". Resumo:
+- **Runtime:** Docker (o `backend/Dockerfile` compila com Maven e roda o `.jar`)
 - **Root Directory:** `backend`
-- **Build Command:** `mvn clean package -DskipTests`
-- **Start Command:** `java -jar target/auditorio-inteligente.jar`
-- **Env vars:** `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (mesmas do item 3)
+- **Env vars:** `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (mesmas do item 3), mais `JWT_SECRET` e `APP_URL` na Sprint 3 (ver `docs/configuracao-sprint3.md`)
+- O Render publica a partir do repositório de hospedagem `auditorio-inteligente-deploy`. Para atualizar: `git push deploy refs/heads/SPRINT3:refs/heads/main`
 - ⚠️ Plano free "dorme" após ~15 min sem uso — acesse a URL uns minutos antes de qualquer apresentação pra "acordar" o serviço.
 
 ---
@@ -168,4 +186,10 @@ Ver `docs/arquitetura.md`, seção "Hospedagem", pro passo a passo completo. Res
 - `docs/modelo-dominio.md` — modelo de domínio (Larman)
 - `docs/casos-de-uso.md` — casos de uso
 - `docs/spec-tela-gestao-de-eventos.md` — spec da tela pedida pelo professor
-- `docs/plano-de-commits-sprint2.md` — divisão de commits entre os 5 membros
+- `docs/plano-de-commits-sprint2.md` — divisão de commits entre os 5 membros (Sprint 2)
+- `docs/diagrama-de-classes.md` — diagrama de classes e ciclo de vida da inscrição (Sprint 3)
+- `docs/configuracao-sprint3.md` — contas, JWT, e-mail (Brevo) e login Microsoft
+- `docs/plano-de-testes-sprint3.md` — roteiro de testes manuais da Sprint 3
+- `docs/plano-de-commits-sprint3.md` — commits, conserto da `main`, deploy e tag da Sprint 3
+- `docs/roteiro-video-sprint3.md` — roteiro do vídeo de demonstração (concorrência, sessões concomitantes e fila)
+- `/demo-concorrencia.html` (no site) — página de apoio ao vídeo: dispara inscrições simultâneas
