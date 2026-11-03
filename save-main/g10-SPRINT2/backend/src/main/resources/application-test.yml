@@ -1,7 +1,0 @@
-# Perfil usado pelos testes unitários (SessaoServiceTest e afins), que não sobem
-# contexto Spring nem tocam banco — este arquivo existe só por consistência; o
-# teste de integração (SessaoRepositoryIT) configura o Testcontainers via
-# @DynamicPropertySource, sem depender deste arquivo.
-spring:
-  flyway:
-    enabled: true
