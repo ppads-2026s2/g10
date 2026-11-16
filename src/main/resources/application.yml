@@ -1,6 +1,77 @@
+# Configuração padrão (perfil default). Valores sensíveis vêm de variáveis de
+# ambiente — nunca commitar usuário/senha reais do Supabase aqui.
+#
+# Variáveis esperadas (ver docs/arquitetura.md, seção "Configuração de ambiente"):
+#   DB_URL       ex: jdbc:postgresql://<host-do-supabase>:5432/postgres?sslmode=require
+#   DB_USERNAME  ex: postgres
+#   DB_PASSWORD
+#   SERVER_PORT  (opcional, default 8080 — a maioria dos hosts define via $PORT)
+#
+# Sprint 3 (todas opcionais para rodar localmente — ver docs/configuracao-sprint3.md):
+#   JWT_SECRET             segredo que assina os tokens de login (OBRIGATÓRIO em produção)
+#   MICROSOFT_CLIENT_ID    liga o botão "Entrar com Microsoft" (registro do app no Azure)
+#   MICROSOFT_CLIENT_SECRET
+#   MICROSOFT_TENANT       common | organizations | consumers | <id do tenant>  (default: common)
+#   BREVO_API_KEY          liga o envio de e-mails (sem ele, o e-mail só é registrado no log)
+#   EMAIL_REMETENTE        e-mail remetente verificado no Brevo
+#   APP_URL                endereço público do sistema, usado nos links dos e-mails
+#   FRONTEND_URL           para onde voltar depois do login Microsoft (vazio = este mesmo servidor)
+#   CORS_ORIGENS           origens liberadas para um front separado (default: *)
+
 server:
   port: ${PORT:8080}
+  # Atrás do proxy do Render, respeita o X-Forwarded-Proto (https). Sem isso, o endereço
+  # de retorno do login Microsoft seria montado com http:// e a Microsoft recusaria.
+  forward-headers-strategy: framework
 
 spring:
   application:
     name: auditorio-inteligente
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/auditorio_inteligente}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      keepalive-time: 120000
+      max-lifetime: 1700000
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 30000
+      validation-timeout: 5000
+  jpa:
+    hibernate:
+      # Nunca deixamos o Hibernate criar/alterar o schema: isso é responsabilidade
+      # exclusiva das migrações do Flyway (versionadas em db/migration).
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:segredo-de-desenvolvimento-troque-em-producao}
+    expiracao-horas: ${JWT_EXPIRACAO_HORAS:8}
+  frontend-url: ${FRONTEND_URL:}
+  cors-origens: ${CORS_ORIGENS:*}
+  microsoft:
+    client-id: ${MICROSOFT_CLIENT_ID:}
+    client-secret: ${MICROSOFT_CLIENT_SECRET:}
+    tenant: ${MICROSOFT_TENANT:common}
+  email:
+    brevo-api-key: ${BREVO_API_KEY:}
+    remetente: ${EMAIL_REMETENTE:}
+    remetente-nome: ${EMAIL_REMETENTE_NOME:Auditório Inteligente}
+    url-sistema: ${APP_URL:http://localhost:8080}
+
+logging:
+  level:
+    br.edu.mackenzie.auditoriointeligente: DEBUG
+    org.hibernate.SQL: INFO
