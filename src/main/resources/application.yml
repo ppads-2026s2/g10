@@ -70,6 +70,22 @@ app:
     remetente: ${EMAIL_REMETENTE:}
     remetente-nome: ${EMAIL_REMETENTE_NOME:Auditório Inteligente}
     url-sistema: ${APP_URL:http://localhost:8080}
+  # Presença nas sessões (QR Code e lista de chamada) — ver PresencaService.
+  presenca:
+    # O registro abre este tanto antes do início da sessão.
+    antecedencia-minutos: 30
+    # A lista de chamada aceita presença até este tanto depois do fim (o QR Code, só até o fim).
+    prazo-chamada-horas: 24
+  # Certificados — ver CertificadoService.
+  certificado:
+    emissao-automatica: true
+    # De quanto em quanto tempo a tarefa agendada procura certificados para emitir.
+    intervalo-minutos: 5
+    # O certificado da sessão sai este tanto depois do fim dela.
+    atraso-emissao-minutos: 60
+    # Certificado do evento só para eventos com pelo menos esse número de sessões.
+    minimo-sessoes-evento: 2
+    instituicao: Faculdade de Computação e Informática — Universidade Presbiteriana Mackenzie
 
 logging:
   level:

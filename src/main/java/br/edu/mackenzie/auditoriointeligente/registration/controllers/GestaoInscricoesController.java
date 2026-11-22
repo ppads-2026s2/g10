@@ -5,6 +5,7 @@ import br.edu.mackenzie.auditoriointeligente.registration.dtos.InscricaoGestaoRe
 import br.edu.mackenzie.auditoriointeligente.registration.entities.enums.StatusInscricao;
 import br.edu.mackenzie.auditoriointeligente.registration.services.InscricaoService;
 import br.edu.mackenzie.auditoriointeligente.registration.services.PainelInscricoesService;
+import br.edu.mackenzie.auditoriointeligente.registration.services.PresencaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,10 +24,13 @@ public class GestaoInscricoesController {
 
     private final PainelInscricoesService painelService;
     private final InscricaoService inscricaoService;
+    private final PresencaService presencaService;
 
-    public GestaoInscricoesController(PainelInscricoesService painelService, InscricaoService inscricaoService) {
+    public GestaoInscricoesController(PainelInscricoesService painelService, InscricaoService inscricaoService,
+                                      PresencaService presencaService) {
         this.painelService = painelService;
         this.inscricaoService = inscricaoService;
+        this.presencaService = presencaService;
     }
 
     @GetMapping("/dashboard")
@@ -51,5 +55,11 @@ public class GestaoInscricoesController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cancelar(@PathVariable Long inscricaoId) {
         inscricaoService.cancelarPelaOrganizacao(inscricaoId);
+    }
+
+    /** Desfaz uma presença marcada por engano (bloqueado se já houver certificado válido). */
+    @DeleteMapping("/inscricoes/{inscricaoId}/presenca")
+    public InscricaoGestaoResponse removerPresenca(@PathVariable Long inscricaoId) {
+        return InscricaoGestaoResponse.de(presencaService.removerPresenca(inscricaoId), null);
     }
 }

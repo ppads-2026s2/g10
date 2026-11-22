@@ -20,6 +20,7 @@ public record DashboardSessaoResponse(
         long emEspera,
         long canceladas,
         long vagasRestantes,
-        MomentoSessao momento
+        MomentoSessao momento,
+        long presentes
 ) {
 }

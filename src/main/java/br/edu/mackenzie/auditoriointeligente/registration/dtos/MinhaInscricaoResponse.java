@@ -27,6 +27,8 @@ public record MinhaInscricaoResponse(
         Long eventoId,
         String eventoTitulo,
         boolean eventoCancelado,
-        String motivoCancelamentoEvento
+        String motivoCancelamentoEvento,
+        boolean presente,
+        Instant presenteEm
 ) {
 }

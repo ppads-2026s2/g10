@@ -268,7 +268,7 @@ class InscricaoServiceTest {
 
     @Test
     void extraSoPodeSerRegistradoDepoisQueASessaoComecar() {
-        assertThatThrownBy(() -> servicoAs(13, 50).registrarExtra(SESSAO_ID, "novo@x.com", "Novo", 3L))
+        assertThatThrownBy(() -> servicoAs(13, 50).registrarExtra(SESSAO_ID, "novo@x.com", 3L))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessageContaining("abre quando a sessão começar");
     }
@@ -277,36 +277,37 @@ class InscricaoServiceTest {
     void extraEhRecusadoComSalaLotada() {
         quantidadeDeConfirmadas(2);
 
-        assertThatThrownBy(() -> servicoAs(15, 0).registrarExtra(SESSAO_ID, "novo@x.com", "Novo", 3L))
+        assertThatThrownBy(() -> servicoAs(15, 0).registrarExtra(SESSAO_ID, "novo@x.com", 3L))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessageContaining("Sala lotada");
         verify(inscricaoRepository, never()).save(any());
     }
 
     @Test
-    void extraSemContaExigeNome() {
+    void extraSemContaEhRecusadoPoisParticiparExigeConta() {
         quantidadeDeConfirmadas(1);
         when(usuarioRepository.findByEmailIgnoreCase("novo@x.com")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> servicoAs(15, 0).registrarExtra(SESSAO_ID, "novo@x.com", null, 3L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("informe também o nome");
+        assertThatThrownBy(() -> servicoAs(15, 0).registrarExtra(SESSAO_ID, "  NOVO@x.com ", 3L))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessageContaining("precisa se cadastrar");
+        verify(inscricaoRepository, never()).save(any());
     }
 
     @Test
-    void extraSemContaComVagaEhRegistradoComoExtraConfirmado() {
+    void extraComContaEhConfirmadoEJaFicaPresente() {
         quantidadeDeConfirmadas(1);
-        when(usuarioRepository.findByEmailIgnoreCase("novo@x.com")).thenReturn(Optional.empty());
-        when(inscricaoRepository.findFirstBySessaoIdAndEmailExternoIgnoreCaseAndStatusIn(any(), any(), anyCollection()))
-                .thenReturn(Optional.empty());
+        when(usuarioRepository.findByEmailIgnoreCase("bruno@aluno.com")).thenReturn(Optional.of(outroAluno));
 
-        Inscricao extra = servicoAs(15, 0).registrarExtra(SESSAO_ID, "  NOVO@x.com ", "Novo Aluno", 3L);
+        Inscricao extra = servicoAs(15, 0).registrarExtra(SESSAO_ID, "bruno@aluno.com", 3L);
 
         assertThat(extra.getStatus()).isEqualTo(StatusInscricao.CONFIRMADA);
         assertThat(extra.isExtra()).isTrue();
-        assertThat(extra.getUsuario()).isNull();
-        assertThat(extra.getEmailExterno()).isEqualTo("novo@x.com");
+        assertThat(extra.getUsuario()).isSameAs(outroAluno);
         assertThat(extra.getRegistradaPor()).isSameAs(assistente);
+        assertThat(extra.temPresenca()).isTrue();
+        assertThat(extra.getPresencaRegistradaPor()).isSameAs(assistente);
+        assertThat(extra.getPresenteEm()).isEqualTo(instante(15, 0));
     }
 
     @Test
@@ -317,11 +318,25 @@ class InscricaoServiceTest {
         when(inscricaoRepository.findFirstBySessaoIdAndUsuarioIdAndStatusIn(eq(SESSAO_ID), eq(1L), anyCollection()))
                 .thenReturn(Optional.of(naFila));
 
-        Inscricao resultado = servicoAs(15, 0).registrarExtra(SESSAO_ID, "ana@aluno.com", null, 3L);
+        Inscricao resultado = servicoAs(15, 0).registrarExtra(SESSAO_ID, "ana@aluno.com", 3L);
 
         assertThat(resultado).isSameAs(naFila);
         assertThat(naFila.getStatus()).isEqualTo(StatusInscricao.CONFIRMADA);
         assertThat(naFila.isExtra()).isTrue();
+        assertThat(naFila.temPresenca()).isTrue();
+    }
+
+    @Test
+    void inscricaoComPresencaNaoPodeSerCanceladaPelaOrganizacao() {
+        Inscricao presente = inscricaoPersistida(100L, Inscricao.confirmada(sessao, aluno, instante(9, 0)));
+        presente.registrarPresenca(assistente, instante(13, 45));
+        when(inscricaoRepository.findSessaoIdDaInscricao(100L)).thenReturn(Optional.of(SESSAO_ID));
+        when(inscricaoRepository.findById(100L)).thenReturn(Optional.of(presente));
+
+        assertThatThrownBy(() -> servicoAs(15, 0).cancelarPelaOrganizacao(100L))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessageContaining("presença registrada");
+        assertThat(presente.getStatus()).isEqualTo(StatusInscricao.CONFIRMADA);
     }
 
     // ------------------------------------------------------------------

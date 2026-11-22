@@ -59,7 +59,7 @@ public class PainelInscricoesService {
                 .map(inscricao -> {
                     Sessao sessao = inscricao.getSessao();
                     Evento evento = sessao.getEvento();
-                    boolean podeCancelar = inscricao.isAtiva() && !sessao.jaComecou(agora);
+                    boolean podeCancelar = inscricao.isAtiva() && !inscricao.temPresenca() && !sessao.jaComecou(agora);
                     return new MinhaInscricaoResponse(
                             inscricao.getId(),
                             inscricao.getStatus(),
@@ -80,7 +80,9 @@ public class PainelInscricoesService {
                             evento.getId(),
                             evento.getTitulo(),
                             evento.isCancelado(),
-                            evento.getMotivoCancelamento());
+                            evento.getMotivoCancelamento(),
+                            inscricao.temPresenca(),
+                            inscricao.getPresenteEm());
                 })
                 .toList();
     }
@@ -109,6 +111,7 @@ public class PainelInscricoesService {
             long extras = 0;
             long emEspera = 0;
             long canceladas = 0;
+            long presentes = 0;
             List<DashboardSessaoResponse> linhas = new ArrayList<>();
             for (Sessao sessao : sessoes) {
                 OcupacaoSessao o = ocupacao.get(sessao.getId());
@@ -117,18 +120,19 @@ public class PainelInscricoesService {
                 extras += o.extras();
                 emEspera += o.emEspera();
                 canceladas += o.canceladas();
+                presentes += o.presentes();
                 linhas.add(new DashboardSessaoResponse(
                         sessao.getId(), sessao.getTitulo(), sessao.getTipo(),
                         sessao.getDataInicio(), sessao.getHoraInicio(), sessao.getDataFim(), sessao.getHoraFim(),
                         sessao.getEspaco() != null ? sessao.getEspaco().getNome() : null,
                         sessao.getVagas(), o.confirmadas(), o.extras(), o.emEspera(), o.canceladas(),
-                        o.vagasRestantes(sessao.getVagas()), MomentoSessao.de(sessao, agora)));
+                        o.vagasRestantes(sessao.getVagas()), MomentoSessao.de(sessao, agora), o.presentes()));
             }
             int ocupacaoPercentual = vagas == 0 ? 0 : (int) Math.round(100.0 * confirmadas / vagas);
             resultado.add(new DashboardEventoResponse(
                     evento.getId(), evento.getTitulo(), evento.getDataInicio(), evento.getDataFim(),
                     eventoService.calcularStatusExibicao(evento, agora.toLocalDate()),
-                    sessoes.size(), vagas, confirmadas, extras, emEspera, canceladas, ocupacaoPercentual, linhas));
+                    sessoes.size(), vagas, confirmadas, extras, emEspera, canceladas, ocupacaoPercentual, presentes, linhas));
         }
         resultado.sort(Comparator.comparing(DashboardEventoResponse::dataInicio).reversed());
         return resultado;
@@ -150,20 +154,7 @@ public class PainelInscricoesService {
     private List<InscricaoGestaoResponse> paraGestao(List<Inscricao> inscricoes, StatusInscricao status) {
         return inscricoes.stream()
                 .filter(i -> status == null || i.getStatus() == status)
-                .map(i -> new InscricaoGestaoResponse(
-                        i.getId(),
-                        i.getSessao().getId(),
-                        i.getSessao().getTitulo(),
-                        i.getNomeParticipante(),
-                        i.getEmailParticipante(),
-                        i.getUsuario() != null,
-                        i.getStatus(),
-                        i.isExtra(),
-                        inscricaoService.posicaoNaFila(i),
-                        i.getCriadaEm(),
-                        i.getConfirmadaEm(),
-                        i.getCanceladaEm(),
-                        i.getRegistradaPor() != null ? i.getRegistradaPor().getNome() : null))
+                .map(i -> InscricaoGestaoResponse.de(i, inscricaoService.posicaoNaFila(i)))
                 .toList();
     }
 
@@ -197,7 +188,7 @@ public class PainelInscricoesService {
                             sessao.getDataInicio(), sessao.getHoraInicio(), sessao.getDataFim(), sessao.getHoraFim(),
                             sessao.getEspaco() != null ? sessao.getEspaco().getNome() : null,
                             sessao.getVagas(), o.confirmadas(), o.extras(), o.vagasRestantes(sessao.getVagas()),
-                            momento, podeRegistrar, situacao);
+                            momento, podeRegistrar, situacao, o.presentes());
                 })
                 .toList();
     }

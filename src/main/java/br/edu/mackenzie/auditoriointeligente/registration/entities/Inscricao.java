@@ -4,6 +4,7 @@ import br.edu.mackenzie.auditoriointeligente.event.entities.Sessao;
 import br.edu.mackenzie.auditoriointeligente.registration.entities.enums.StatusInscricao;
 import br.edu.mackenzie.auditoriointeligente.user.entities.Usuario;
 import java.time.Instant;
+import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -29,8 +30,12 @@ import jakarta.persistence.Table;
  *        └─► EM_ESPERA ┘ ─────────────────────────┘
  * </pre>
  *
- * <p>Normalmente a inscrição pertence a um {@link Usuario}. A exceção é o "extra" registrado
- * pelo assistente na porta do evento para quem não tem conta: aí guardamos nome e e-mail.
+ * <p>A inscrição pertence a um {@link Usuario}: para participar é preciso ter conta. Os campos
+ * nomeExterno/emailExterno só existem por causa de inscrições antigas (Sprint 3), quando o
+ * assistente podia registrar na porta alguém sem conta. Essas não podem receber presença.
+ *
+ * <p>Presença: só em inscrição CONFIRMADA. É registrada pela leitura do QR Code
+ * ({@link #getCodigoCheckin()}), pela lista de chamada ou ao registrar um extra na porta.
  */
 @Entity
 @Table(name = "inscricao")
@@ -75,6 +80,17 @@ public class Inscricao {
     @Column(name = "cancelada_em")
     private Instant canceladaEm;
 
+    /** Vai dentro do QR Code que o aluno mostra na porta. Aleatório para não ser adivinhado. */
+    @Column(name = "codigo_checkin", nullable = false, updatable = false)
+    private UUID codigoCheckin;
+
+    @Column(name = "presente_em")
+    private Instant presenteEm;
+
+    @ManyToOne
+    @JoinColumn(name = "presenca_registrada_por_id")
+    private Usuario presencaRegistradaPor;
+
     protected Inscricao() {
     }
 
@@ -83,6 +99,7 @@ public class Inscricao {
         this.usuario = usuario;
         this.status = status;
         this.criadaEm = agora;
+        this.codigoCheckin = UUID.randomUUID();
         if (status == StatusInscricao.CONFIRMADA) {
             this.confirmadaEm = agora;
         }
@@ -98,21 +115,15 @@ public class Inscricao {
         return new Inscricao(sessao, usuario, StatusInscricao.EM_ESPERA, agora);
     }
 
-    /** Extra registrado pelo assistente para alguém que já tem conta no sistema. */
+    /**
+     * Extra registrado pelo assistente na porta. Só para quem tem conta no sistema: a pessoa está
+     * ali, então a presença já é registrada junto.
+     */
     public static Inscricao extraDeUsuario(Sessao sessao, Usuario usuario, Usuario assistente, Instant agora) {
         Inscricao inscricao = new Inscricao(sessao, usuario, StatusInscricao.CONFIRMADA, agora);
         inscricao.extra = true;
         inscricao.registradaPor = assistente;
-        return inscricao;
-    }
-
-    /** Extra registrado pelo assistente para alguém sem conta (só nome e e-mail). */
-    public static Inscricao extraSemConta(Sessao sessao, String nome, String email, Usuario assistente, Instant agora) {
-        Inscricao inscricao = new Inscricao(sessao, null, StatusInscricao.CONFIRMADA, agora);
-        inscricao.nomeExterno = nome.trim();
-        inscricao.emailExterno = Usuario.normalizarEmail(email);
-        inscricao.extra = true;
-        inscricao.registradaPor = assistente;
+        inscricao.registrarPresenca(assistente, agora);
         return inscricao;
     }
 
@@ -125,11 +136,12 @@ public class Inscricao {
         this.confirmadaEm = agora;
     }
 
-    /** Quem estava na fila chegou na porta e havia vaga: vira extra confirmado. */
+    /** Quem estava na fila chegou na porta e havia vaga: vira extra confirmado (e presente). */
     public void confirmarComoExtra(Usuario assistente, Instant agora) {
         confirmar(agora);
         this.extra = true;
         this.registradaPor = assistente;
+        registrarPresenca(assistente, agora);
     }
 
     public void cancelar(Instant agora) {
@@ -138,6 +150,37 @@ public class Inscricao {
         }
         this.status = StatusInscricao.CANCELADA;
         this.canceladaEm = agora;
+    }
+
+    /**
+     * Marca a presença (leitura do QR Code, lista de chamada ou extra na porta). As regras de
+     * horário ficam no PresencaService; aqui ficam as que valem sempre.
+     */
+    public void registrarPresenca(Usuario responsavel, Instant agora) {
+        if (usuario == null) {
+            throw new IllegalStateException("Só é possível registrar presença de quem tem conta no sistema.");
+        }
+        if (status != StatusInscricao.CONFIRMADA) {
+            throw new IllegalStateException("Só é possível registrar presença em inscrição confirmada.");
+        }
+        if (temPresenca()) {
+            throw new IllegalStateException("A presença desta inscrição já foi registrada.");
+        }
+        this.presenteEm = agora;
+        this.presencaRegistradaPor = responsavel;
+    }
+
+    /** Desfaz uma presença marcada por engano (só o organizador; ver PresencaService). */
+    public void removerPresenca() {
+        if (!temPresenca()) {
+            throw new IllegalStateException("Esta inscrição não tem presença registrada.");
+        }
+        this.presenteEm = null;
+        this.presencaRegistradaPor = null;
+    }
+
+    public boolean temPresenca() {
+        return presenteEm != null;
     }
 
     /** Ativa = ocupa vaga ou lugar na fila. Canceladas não contam para nada. */
@@ -199,5 +242,17 @@ public class Inscricao {
 
     public Instant getCanceladaEm() {
         return canceladaEm;
+    }
+
+    public UUID getCodigoCheckin() {
+        return codigoCheckin;
+    }
+
+    public Instant getPresenteEm() {
+        return presenteEm;
+    }
+
+    public Usuario getPresencaRegistradaPor() {
+        return presencaRegistradaPor;
     }
 }

@@ -4,9 +4,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** nome só é obrigatório quando o e-mail não tem conta no sistema (a service confere). */
+/** E-mail da conta de quem chegou na porta (é preciso ter conta para participar). */
 public record ExtraRequest(
-        @NotBlank(message = "E-mail é obrigatório") @Email(message = "E-mail inválido") @Size(max = 254) String email,
-        @Size(max = 150) String nome
+        @NotBlank(message = "E-mail é obrigatório") @Email(message = "E-mail inválido") @Size(max = 254) String email
 ) {
 }

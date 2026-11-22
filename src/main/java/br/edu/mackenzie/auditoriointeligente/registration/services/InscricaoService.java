@@ -46,7 +46,10 @@ import java.util.Set;
  *       pedidos simultâneos dela não passam juntos.</li>
  *   <li><b>Prazo</b>: inscrever e cancelar só até a sessão começar.</li>
  *   <li><b>Extra</b>: depois que a sessão começa, o assistente pode registrar quem chegar na
- *       porta — mas só se ainda houver vaga; se não houver, "sala lotada".</li>
+ *       porta — mas só se ainda houver vaga; se não houver, "sala lotada". A pessoa precisa ter
+ *       conta, e a presença dela já fica registrada.</li>
+ *   <li><b>Presença</b>: inscrição com presença registrada não pode mais ser cancelada
+ *       (ver PresencaService).</li>
  * </ul>
  */
 @Service
@@ -174,12 +177,12 @@ public class InscricaoService {
     /**
      * Registra alguém que chegou na porta. Só vale com a sessão em andamento e com vaga sobrando
      * (por exemplo, de quem cancelou ou de vagas que não foram preenchidas). Sem vaga: sala lotada.
+     * A pessoa precisa ter conta no sistema, e a presença dela já fica registrada.
      *
-     * @param email obrigatório — se já existir conta com esse e-mail, a inscrição é ligada a ela
-     * @param nome  obrigatório só para quem não tem conta
+     * @param email e-mail da conta da pessoa
      */
     @Transactional
-    public Inscricao registrarExtra(Long sessaoId, String email, String nome, Long assistenteId) {
+    public Inscricao registrarExtra(Long sessaoId, String email, Long assistenteId) {
         Sessao sessao = travarSessao(sessaoId);
         Usuario assistente = usuarioRepository.findById(assistenteId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado: " + assistenteId));
@@ -206,33 +209,25 @@ public class InscricaoService {
         if (!StringUtils.hasText(emailNormalizado)) {
             throw new IllegalArgumentException("Informe o e-mail da pessoa.");
         }
+        Usuario participante = usuarioRepository.findByEmailIgnoreCase(emailNormalizado)
+                .orElseThrow(() -> new RegraDeNegocioException(
+                        "Não há conta com o e-mail " + emailNormalizado + ". Para participar, a pessoa precisa "
+                                + "se cadastrar no sistema antes."));
         Instant instante = clock.instant();
-        Optional<Usuario> comConta = usuarioRepository.findByEmailIgnoreCase(emailNormalizado);
 
-        if (comConta.isPresent()) {
-            Usuario participante = comConta.get();
-            Optional<Inscricao> ativa = inscricaoRepository
-                    .findFirstBySessaoIdAndUsuarioIdAndStatusIn(sessaoId, participante.getId(), ATIVAS);
-            if (ativa.isPresent()) {
-                Inscricao existente = ativa.get();
-                if (existente.getStatus() == StatusInscricao.CONFIRMADA) {
-                    throw new RegraDeNegocioException(participante.getNome() + " já está inscrito(a) nesta sessão.");
-                }
-                // Estava na fila e chegou na porta com vaga sobrando: confirma como extra.
-                existente.confirmarComoExtra(assistente, instante);
-                return existente;
+        Optional<Inscricao> ativa = inscricaoRepository
+                .findFirstBySessaoIdAndUsuarioIdAndStatusIn(sessaoId, participante.getId(), ATIVAS);
+        if (ativa.isPresent()) {
+            Inscricao existente = ativa.get();
+            if (existente.getStatus() == StatusInscricao.CONFIRMADA) {
+                throw new RegraDeNegocioException(participante.getNome() + " já está inscrito(a) nesta sessão. "
+                        + "Registre a presença pelo QR Code ou pela lista de chamada.");
             }
-            return inscricaoRepository.save(Inscricao.extraDeUsuario(sessao, participante, assistente, instante));
+            // Estava na fila e chegou na porta com vaga sobrando: confirma como extra (e presente).
+            existente.confirmarComoExtra(assistente, instante);
+            return existente;
         }
-
-        if (!StringUtils.hasText(nome)) {
-            throw new IllegalArgumentException("Esse e-mail não tem conta no sistema: informe também o nome da pessoa.");
-        }
-        inscricaoRepository.findFirstBySessaoIdAndEmailExternoIgnoreCaseAndStatusIn(sessaoId, emailNormalizado, ATIVAS)
-                .ifPresent(existente -> {
-                    throw new RegraDeNegocioException(existente.getNomeExterno() + " já foi registrado(a) nesta sessão.");
-                });
-        return inscricaoRepository.save(Inscricao.extraSemConta(sessao, nome, emailNormalizado, assistente, instante));
+        return inscricaoRepository.save(Inscricao.extraDeUsuario(sessao, participante, assistente, instante));
     }
 
     // ------------------------------------------------------------------
@@ -357,10 +352,17 @@ public class InscricaoService {
                 }
             }
         }
+        Map<Long, Long> presentes = new HashMap<>();
+        if (!sessaoIds.isEmpty()) {
+            for (Object[] linha : inscricaoRepository.contarPresentesPorSessao(sessaoIds)) {
+                presentes.put((Long) linha[0], ((Number) linha[1]).longValue());
+            }
+        }
         Map<Long, OcupacaoSessao> resultado = new HashMap<>();
         for (Long sessaoId : sessaoIds) {
             long[] c = contagens.get(sessaoId);
-            resultado.put(sessaoId, c == null ? OcupacaoSessao.VAZIA : new OcupacaoSessao(c[0], c[1], c[2], c[3]));
+            resultado.put(sessaoId, c == null ? OcupacaoSessao.VAZIA
+                    : new OcupacaoSessao(c[0], c[1], c[2], c[3], presentes.getOrDefault(sessaoId, 0L)));
         }
         return resultado;
     }
@@ -390,6 +392,10 @@ public class InscricaoService {
     private void cancelarELiberarVaga(Inscricao inscricao) {
         if (!inscricao.isAtiva()) {
             throw new RegraDeNegocioException("Esta inscrição já está cancelada.");
+        }
+        if (inscricao.temPresenca()) {
+            throw new RegraDeNegocioException("Esta inscrição já tem presença registrada e não pode ser cancelada. "
+                    + "Se a presença foi marcada por engano, o organizador pode removê-la antes.");
         }
         boolean ocupavaVaga = inscricao.getStatus() == StatusInscricao.CONFIRMADA;
         inscricao.cancelar(clock.instant());

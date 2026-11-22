@@ -29,6 +29,11 @@
         <testcontainers.version>1.21.4</testcontainers.version>
         <!-- 1.18.38 ou mais nova: as anteriores não funcionam com o JDK 24 -->
         <lombok.version>1.18.38</lombok.version>
+        <!--
+            Repassado aos testes (surefire e failsafe). O Byte Buddy desta versão do Spring Boot
+            só suporta oficialmente até o Java 23; sem isso, o Mockito falha no JDK 24+.
+        -->
+        <argLine>-Dnet.bytebuddy.experimental=true</argLine>
     </properties>
 
     <dependencies>
@@ -90,6 +95,13 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-oauth2-client</artifactId>
+        </dependency>
+
+        <!-- Certificados em PDF: HTML/CSS convertido em PDF com OpenPDF -->
+        <dependency>
+            <groupId>org.xhtmlrenderer</groupId>
+            <artifactId>flying-saucer-pdf</artifactId>
+            <version>10.7.0</version>
         </dependency>
 
         <!-- Testes unitarios -->

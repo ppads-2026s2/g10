@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<!--
+  Modelo único do certificado (sessão e evento). É XHTML: toda tag precisa ser fechada.
+  Os marcadores {{...}} são trocados pelo GeradorPdfCertificado (valores já vêm escapados).
+  Fontes: as padrão do PDF (Times/Helvetica), que já cobrem os acentos do português.
+-->
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <title>Certificado {{CODIGO}}</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 12mm;
+        }
+        body {
+            margin: 0;
+            font-family: "Times New Roman", Times, serif;
+            color: #1f2933;
+        }
+        .moldura {
+            border: 3px solid #a6192e;
+            padding: 4mm;
+            /* A4 deitado (210mm) - margens (24mm) = 186mm; altura + padding + bordas cabem nisso. */
+            height: 172mm;
+        }
+        .moldura-interna {
+            border: 1px solid #a6192e;
+            /* 156 + 14 de padding + bordas, dentro dos 172mm da moldura externa. */
+            height: 156mm;
+            padding: 14mm 22mm 0 22mm;
+            text-align: center;
+            position: relative;
+        }
+        .instituicao {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 11pt;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #52606d;
+        }
+        h1 {
+            font-size: 34pt;
+            letter-spacing: 6px;
+            color: #a6192e;
+            margin: 14mm 0 2mm 0;
+        }
+        .subtitulo {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 12pt;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #52606d;
+            margin-bottom: 14mm;
+        }
+        .texto {
+            font-size: 17pt;
+            line-height: 1.6;
+        }
+        .rodape {
+            position: absolute;
+            left: 22mm;
+            right: 22mm;
+            bottom: 10mm;
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 9pt;
+            color: #52606d;
+        }
+        .rodape .codigo {
+            font-family: Courier, monospace;
+            font-size: 12pt;
+            font-weight: bold;
+            color: #1f2933;
+        }
+    </style>
+</head>
+<body>
+<div class="moldura">
+    <div class="moldura-interna">
+        <div class="instituicao">{{INSTITUICAO}}</div>
+
+        <h1>CERTIFICADO</h1>
+        <div class="subtitulo">{{SUBTITULO}}</div>
+
+        <p class="texto">{{TEXTO}}</p>
+
+        <div class="rodape">
+            <p>Emitido em {{EMITIDO_EM}} pelo Auditório Inteligente.</p>
+            <p>Código de verificação: <span class="codigo">{{CODIGO}}</span></p>
+            <p>Confira a autenticidade em {{URL_VERIFICACAO}}</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

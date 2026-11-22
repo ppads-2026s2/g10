@@ -58,6 +58,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(regras -> regras
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/login", "/api/auth/cadastro", "/api/auth/microsoft").permitAll()
+                        // Conferência pública do certificado pelo código impresso nele.
+                        .requestMatchers(HttpMethod.GET, "/api/certificados/verificar/**").permitAll()
                         .requestMatchers(
                                 "/api/campi/**", "/api/predios/**", "/api/espacos/**",
                                 "/api/eventos/**", "/api/sessoes/**",

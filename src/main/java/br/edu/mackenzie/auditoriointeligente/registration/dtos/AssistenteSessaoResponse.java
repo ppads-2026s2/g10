@@ -19,6 +19,7 @@ public record AssistenteSessaoResponse(
         long vagasRestantes,
         MomentoSessao momento,
         boolean podeRegistrarExtra,
-        String situacao
+        String situacao,
+        long presentes
 ) {
 }

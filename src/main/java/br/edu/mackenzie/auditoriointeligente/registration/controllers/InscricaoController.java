@@ -1,5 +1,6 @@
 package br.edu.mackenzie.auditoriointeligente.registration.controllers;
 
+import br.edu.mackenzie.auditoriointeligente.registration.dtos.CheckinResponse;
 import br.edu.mackenzie.auditoriointeligente.registration.dtos.InscricaoRequest;
 import br.edu.mackenzie.auditoriointeligente.registration.dtos.InscricaoResponse;
 import br.edu.mackenzie.auditoriointeligente.registration.dtos.MinhaInscricaoResponse;
@@ -8,6 +9,7 @@ import br.edu.mackenzie.auditoriointeligente.registration.entities.enums.StatusI
 import br.edu.mackenzie.auditoriointeligente.security.UsuarioLogado;
 import br.edu.mackenzie.auditoriointeligente.registration.services.InscricaoService;
 import br.edu.mackenzie.auditoriointeligente.registration.services.PainelInscricoesService;
+import br.edu.mackenzie.auditoriointeligente.registration.services.PresencaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,10 +32,13 @@ public class InscricaoController {
 
     private final InscricaoService inscricaoService;
     private final PainelInscricoesService painelService;
+    private final PresencaService presencaService;
 
-    public InscricaoController(InscricaoService inscricaoService, PainelInscricoesService painelService) {
+    public InscricaoController(InscricaoService inscricaoService, PainelInscricoesService painelService,
+                               PresencaService presencaService) {
         this.inscricaoService = inscricaoService;
         this.painelService = painelService;
+        this.presencaService = presencaService;
     }
 
     @PostMapping
@@ -57,5 +62,21 @@ public class InscricaoController {
     @GetMapping("/minhas")
     public List<MinhaInscricaoResponse> minhas(@AuthenticationPrincipal Jwt jwt) {
         return painelService.minhasInscricoes(UsuarioLogado.id(jwt));
+    }
+
+    /** Código do QR Code que o aluno mostra na porta (o front gera a imagem a partir dele). */
+    @GetMapping("/{id}/checkin")
+    public CheckinResponse checkin(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        Inscricao inscricao = presencaService.inscricaoParaCheckin(id, UsuarioLogado.id(jwt));
+        return new CheckinResponse(
+                inscricao.getId(),
+                inscricao.getCodigoCheckin().toString(),
+                inscricao.getSessao().getId(),
+                inscricao.getSessao().getTitulo(),
+                inscricao.getSessao().getEvento().getTitulo(),
+                inscricao.getSessao().getDataInicio(),
+                inscricao.getSessao().getHoraInicio(),
+                inscricao.temPresenca(),
+                inscricao.getPresenteEm());
     }
 }

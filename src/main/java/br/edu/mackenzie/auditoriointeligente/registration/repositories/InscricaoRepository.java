@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface InscricaoRepository extends JpaRepository<Inscricao, Long> {
 
@@ -29,8 +30,24 @@ public interface InscricaoRepository extends JpaRepository<Inscricao, Long> {
     Optional<Inscricao> findFirstBySessaoIdAndUsuarioIdAndStatusIn(
             Long sessaoId, Long usuarioId, Collection<StatusInscricao> status);
 
-    Optional<Inscricao> findFirstBySessaoIdAndEmailExternoIgnoreCaseAndStatusIn(
-            Long sessaoId, String emailExterno, Collection<StatusInscricao> status);
+    /** Leitura do QR Code: localiza a inscrição pelo código de check-in. */
+    Optional<Inscricao> findByCodigoCheckin(UUID codigoCheckin);
+
+    /** Só o id da sessão a partir do código do QR — para travar a sessão antes de carregar a inscrição. */
+    @Query("select i.sessao.id from Inscricao i where i.codigoCheckin = :codigo")
+    Optional<Long> findSessaoIdPorCodigoCheckin(@Param("codigo") UUID codigo);
+
+    /** Inscrições com presença de uma pessoa nas sessões de um evento (certificado do evento). */
+    @Query("select i from Inscricao i where i.usuario.id = :usuarioId and i.sessao.evento.id = :eventoId "
+            + "and i.status = :status and i.presenteEm is not null")
+    List<Inscricao> findComPresencaDoUsuarioNoEvento(@Param("usuarioId") Long usuarioId,
+                                                     @Param("eventoId") Long eventoId,
+                                                     @Param("status") StatusInscricao status);
+
+    /** Quantas presenças cada sessão tem. Cada linha: [sessaoId (Long), quantidade (Long)]. */
+    @Query("select i.sessao.id, count(i) from Inscricao i "
+            + "where i.sessao.id in :sessaoIds and i.presenteEm is not null group by i.sessao.id")
+    List<Object[]> contarPresentesPorSessao(@Param("sessaoIds") Collection<Long> sessaoIds);
 
     List<Inscricao> findByUsuarioIdOrderByCriadaEmDesc(Long usuarioId);
 
