@@ -1,5 +1,5 @@
 # Etapa 1: compila o projeto com Maven e gera o .jar
-FROM maven:3.9-eclipse-temurin-17 AS build
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 
 # Baixa as dependências primeiro (fica em cache enquanto o pom.xml não mudar)
@@ -11,7 +11,7 @@ COPY src ./src
 RUN mvn -B -q package -DskipTests
 
 # Etapa 2: imagem final, só com o Java runtime e o .jar
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 
