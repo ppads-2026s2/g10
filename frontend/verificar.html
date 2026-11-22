@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verificar certificado</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Página pública: qualquer pessoa confere um certificado pelo código, sem login. -->
+  <div class="tela-login">
+    <div class="card verificar-card">
+      <div class="brand login-brand">
+        <span class="brand-dot"></span>
+        <span>Auditório Inteligente</span>
+      </div>
+      <h2>Verificar certificado</h2>
+      <p class="texto-ajuda">Digite o código de verificação impresso no certificado.</p>
+
+      <form id="form-verificar" class="form-card">
+        <label>Código
+          <input type="text" name="codigo" required autocomplete="off" placeholder="XXXX-XXXX-XXXX" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Verificar</button>
+      </form>
+
+      <div id="verificar-resultado" hidden></div>
+      <p class="texto-ajuda verificar-rodape"><a href="./">Entrar no sistema</a></p>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/verificar.js"></script>
+</body>
+</html>

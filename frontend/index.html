@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Auditório Inteligente</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="toast-area" class="toast-area"></div>
+
+  <!-- ============================================================
+       LOGIN / CADASTRO
+       ============================================================ -->
+  <div id="tela-login" class="tela-login">
+    <div class="card login-card">
+      <div class="brand login-brand">
+        <span class="brand-dot"></span>
+        <span>Auditório Inteligente</span>
+      </div>
+
+      <div class="login-abas">
+        <button type="button" class="login-aba active" data-login-aba="entrar">Entrar</button>
+        <button type="button" class="login-aba" data-login-aba="cadastro">Criar conta</button>
+      </div>
+
+      <form id="form-login" class="form-card login-form">
+        <label>E-mail
+          <input type="text" name="email" required autocomplete="username" placeholder="seu@email.com" />
+        </label>
+        <label>Senha
+          <input type="password" name="senha" required autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+      </form>
+
+      <form id="form-cadastro" class="form-card login-form" hidden>
+        <label>Nome completo
+          <input type="text" name="nome" required maxlength="150" />
+        </label>
+        <label>E-mail
+          <input type="email" name="email" required autocomplete="username" />
+        </label>
+        <label>Senha <small>(mínimo 6 caracteres)</small>
+          <input type="password" name="senha" required minlength="6" autocomplete="new-password" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Criar conta de participante</button>
+      </form>
+
+      <div id="bloco-microsoft" hidden>
+        <div class="divisor"><span>ou</span></div>
+        <a id="btn-microsoft" class="btn btn-microsoft btn-block" href="#">Entrar com Microsoft</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SISTEMA (depois do login)
+       ============================================================ -->
+  <div id="app" hidden>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-linha">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>Auditório Inteligente</span>
+        </div>
+        <div class="usuario-area">
+          <button type="button" id="btn-sino" class="btn-sino" title="Notificações">
+            <span id="sino-icone"></span>
+            <span id="sino-contador" class="sino-contador" hidden>0</span>
+          </button>
+          <span id="usuario-nome" class="usuario-nome"></span>
+          <span id="usuario-papel"></span>
+          <button type="button" id="btn-trocar-senha" class="btn btn-ghost btn-sm">Trocar senha</button>
+          <button type="button" id="btn-sair" class="btn btn-ghost btn-sm">Sair</button>
+        </div>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button class="tab-btn" data-tab="dashboard" data-papeis="ORGANIZADOR">Dashboard</button>
+        <button class="tab-btn" data-tab="catalogo" data-papeis="ORGANIZADOR ASSISTENTE PARTICIPANTE">Catálogo</button>
+        <button class="tab-btn" data-tab="minhas" data-papeis="ORGANIZADOR ASSISTENTE PARTICIPANTE">Minhas inscrições</button>
+        <button class="tab-btn" data-tab="certificados" data-papeis="ORGANIZADOR ASSISTENTE PARTICIPANTE">Meus certificados</button>
+        <button class="tab-btn" data-tab="porta" data-papeis="ORGANIZADOR ASSISTENTE">Porta do evento</button>
+        <button class="tab-btn" data-tab="gestao-certificados" data-papeis="ORGANIZADOR">Certificados</button>
+        <button class="tab-btn" data-tab="campus" data-papeis="ORGANIZADOR">Campus</button>
+        <button class="tab-btn" data-tab="predios" data-papeis="ORGANIZADOR">Prédios</button>
+        <button class="tab-btn" data-tab="espacos" data-papeis="ORGANIZADOR">Espaços</button>
+        <button class="tab-btn" data-tab="eventos" data-papeis="ORGANIZADOR">Eventos</button>
+        <button class="tab-btn" data-tab="sessoes" data-papeis="ORGANIZADOR">Sessões</button>
+        <button class="tab-btn" data-tab="usuarios" data-papeis="ORGANIZADOR">Usuários</button>
+        <button class="tab-btn" data-tab="notificacoes" data-papeis="ORGANIZADOR ASSISTENTE PARTICIPANTE">Notificações</button>
+      </nav>
+    </div>
+  </header>
+
+
+  <main class="container">
+
+    <!-- CAMPUS -->
+    <section class="tab-panel" id="panel-campus">
+      <div class="grid">
+        <form class="card form-card" id="form-campus">
+          <h2>Novo Campus</h2>
+          <input type="hidden" name="id" />
+          <label>Nome *
+            <input type="text" name="nome" required maxlength="120" placeholder="Ex.: Campus Higienópolis" />
+          </label>
+          <label>Cidade
+            <input type="text" name="cidade" maxlength="120" placeholder="Ex.: São Paulo" />
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" name="ativo" checked />
+            Ativo
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <button type="button" class="btn btn-ghost" data-cancel-edit>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="card list-card">
+          <h2>Campus cadastrados</h2>
+          <table class="data-table">
+            <thead><tr><th>Nome</th><th>Cidade</th><th>Status</th><th></th></tr></thead>
+            <tbody id="list-campus"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREDIOS -->
+    <section class="tab-panel" id="panel-predios">
+      <div class="grid">
+        <form class="card form-card" id="form-predio">
+          <h2>Novo Prédio</h2>
+          <input type="hidden" name="id" />
+          <label>Campus *
+            <select name="campusId" required></select>
+          </label>
+          <label>Nome *
+            <input type="text" name="nome" required maxlength="120" placeholder="Ex.: Prédio 31" />
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" name="ativo" checked />
+            Ativo
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <button type="button" class="btn btn-ghost" data-cancel-edit>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="card list-card">
+          <h2>Prédios cadastrados</h2>
+          <table class="data-table">
+            <thead><tr><th>Nome</th><th>Campus</th><th>Status</th><th></th></tr></thead>
+            <tbody id="list-predios"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ESPACOS -->
+    <section class="tab-panel" id="panel-espacos">
+      <div class="grid">
+        <form class="card form-card" id="form-espaco">
+          <h2>Novo Espaço</h2>
+          <input type="hidden" name="id" />
+          <label>Nome *
+            <input type="text" name="nome" required maxlength="150" placeholder="Ex.: Auditório Ruy Barbosa" />
+          </label>
+          <label>Tipo *
+            <select name="tipo" required>
+              <option value="FISICO">Físico</option>
+              <option value="ONLINE">Online</option>
+              <option value="HIBRIDO">Híbrido</option>
+            </select>
+          </label>
+
+          <div data-group="fisico">
+            <label>Prédio *
+              <select name="predioId"></select>
+            </label>
+            <label>Capacidade *
+              <input type="number" name="capacidade" min="1" placeholder="Ex.: 150" />
+            </label>
+          </div>
+
+          <label>Recursos <small>(separados por vírgula)</small>
+            <input type="text" name="recursos" placeholder="Ex.: multimidia, notebooks" />
+          </label>
+
+          <div data-group="online">
+            <label>Plataforma online *
+              <input type="text" name="plataformaOnline" maxlength="80" placeholder="Ex.: Teams" />
+            </label>
+            <label>Link online
+              <input type="text" name="linkOnline" maxlength="500" placeholder="https://..." />
+            </label>
+          </div>
+
+          <label>Status
+            <select name="status">
+              <option value="ATIVO">Ativo</option>
+              <option value="INATIVO">Inativo</option>
+            </select>
+          </label>
+          <label>Observação
+            <textarea name="observacao" rows="2" placeholder="Detalhes adicionais"></textarea>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <button type="button" class="btn btn-ghost" data-cancel-edit>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="card list-card">
+          <h2>Espaços cadastrados</h2>
+          <table class="data-table">
+            <thead><tr><th>Nome</th><th>Tipo</th><th>Local</th><th>Status</th><th></th></tr></thead>
+            <tbody id="list-espacos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVENTOS -->
+    <section class="tab-panel" id="panel-eventos">
+      <div class="grid">
+        <form class="card form-card" id="form-evento">
+          <h2>Novo Evento</h2>
+          <input type="hidden" name="id" />
+          <label>Título *
+            <input type="text" name="titulo" required maxlength="200" placeholder="Ex.: Semana da FCI" />
+          </label>
+          <label>Descrição
+            <textarea name="descricao" rows="2" placeholder="Descrição do evento"></textarea>
+          </label>
+          <label>Data de início *
+            <input type="date" name="dataInicio" required />
+          </label>
+          <label>Data de fim *
+            <input type="date" name="dataFim" required />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <button type="button" class="btn btn-ghost" data-cancel-edit>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="card list-card">
+          <h2>Gestão de Eventos</h2>
+          <table class="data-table">
+            <thead><tr><th>Título</th><th>Período</th><th>Status</th><th></th></tr></thead>
+            <tbody id="list-eventos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SESSOES -->
+    <section class="tab-panel" id="panel-sessoes">
+      <div class="card" style="margin-bottom:16px;">
+        <label>Evento selecionado *
+          <select id="sessao-evento-select"></select>
+        </label>
+      </div>
+
+      <div class="grid">
+        <form class="card form-card" id="form-sessao">
+          <h2>Nova Sessão</h2>
+          <input type="hidden" name="id" />
+          <label>Título *
+            <input type="text" name="titulo" required maxlength="200" placeholder="Ex.: Palestra de abertura" />
+          </label>
+          <label>Descrição
+            <textarea name="descricao" rows="2"></textarea>
+          </label>
+          <label>Tipo *
+            <select name="tipo" required>
+              <option value="PALESTRA">Palestra</option>
+              <option value="OFICINA">Oficina</option>
+              <option value="HACKATHON">Hackathon</option>
+              <option value="SEMINARIO">Seminário</option>
+              <option value="WORKSHOP">Workshop</option>
+              <option value="VISITA_TECNICA">Visita técnica</option>
+              <option value="OUTRO">Outro</option>
+            </select>
+          </label>
+
+          <div class="two-col">
+            <label>Data de início *
+              <input type="date" name="dataInicio" required />
+            </label>
+            <label>Hora de início *
+              <input type="time" name="horaInicio" required />
+            </label>
+          </div>
+          <div class="two-col">
+            <label>Data de fim *
+              <input type="date" name="dataFim" required />
+            </label>
+            <label>Hora de fim *
+              <input type="time" name="horaFim" required />
+            </label>
+          </div>
+
+          <label>Espaço *
+            <select name="espacoId" required></select>
+          </label>
+          <label>Palestrante
+            <input type="text" name="nomePalestrante" maxlength="200" />
+          </label>
+          <label>Monitor
+            <input type="text" name="nomeMonitor" maxlength="200" />
+          </label>
+          <label>Vagas *
+            <input type="number" name="vagas" min="1" required />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <button type="button" class="btn btn-ghost" data-cancel-edit>Cancelar edição</button>
+          </div>
+        </form>
+
+        <div class="card list-card">
+          <h2>Sessões do evento</h2>
+          <table class="data-table">
+            <thead><tr><th>Título</th><th>Quando</th><th>Espaço</th><th></th></tr></thead>
+            <tbody id="list-sessoes"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD (organizador) -->
+    <section class="tab-panel" id="panel-dashboard">
+      <div class="card">
+        <div class="card-titulo-linha">
+          <h2>Inscrições por evento e sessão</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-atualizar-dashboard">Atualizar</button>
+        </div>
+        <div id="dashboard-conteudo"></div>
+      </div>
+      <div class="card" id="card-inscritos" style="margin-top:16px;" hidden>
+        <div class="card-titulo-linha">
+          <h2 id="inscritos-titulo">Inscritos</h2>
+          <label class="filtro-inline">Status
+            <select id="inscritos-filtro-status">
+              <option value="">Todos</option>
+              <option value="CONFIRMADA">Confirmadas</option>
+              <option value="EM_ESPERA">Fila de espera</option>
+              <option value="CANCELADA">Canceladas</option>
+            </select>
+          </label>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Presença</th><th>Desde</th><th></th></tr></thead>
+          <tbody id="lista-inscritos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CATALOGO -->
+    <section class="tab-panel" id="panel-catalogo">
+      <form class="card form-card filtros" id="form-filtros">
+        <label>Evento
+          <select name="eventoId"><option value="">Todos</option></select>
+        </label>
+        <label>Tipo
+          <select name="tipo">
+            <option value="">Todos</option>
+            <option value="PALESTRA">Palestra</option>
+            <option value="OFICINA">Oficina</option>
+            <option value="HACKATHON">Hackathon</option>
+            <option value="SEMINARIO">Seminário</option>
+            <option value="WORKSHOP">Workshop</option>
+            <option value="VISITA_TECNICA">Visita técnica</option>
+            <option value="OUTRO">Outro</option>
+          </select>
+        </label>
+        <label>Formato
+          <select name="tipoEspaco">
+            <option value="">Todos</option>
+            <option value="FISICO">Presencial</option>
+            <option value="ONLINE">Online</option>
+            <option value="HIBRIDO">Híbrido</option>
+          </select>
+        </label>
+        <label>De
+          <input type="date" name="dataDe" />
+        </label>
+        <label>Até
+          <input type="date" name="dataAte" />
+        </label>
+        <label class="filtro-texto">Buscar
+          <input type="text" name="texto" placeholder="título, palestrante, local..." />
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" name="somenteComVagas" />
+          Só com vagas
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Filtrar</button>
+          <button type="button" class="btn btn-ghost" id="btn-limpar-filtros">Limpar</button>
+        </div>
+      </form>
+      <div id="catalogo-lista" class="catalogo-lista"></div>
+    </section>
+
+    <!-- MINHAS INSCRICOES -->
+    <section class="tab-panel" id="panel-minhas">
+      <div class="card">
+        <div class="sub-abas" id="minhas-abas">
+          <button type="button" class="sub-aba active" data-momento="EM_ANDAMENTO">Atual</button>
+          <button type="button" class="sub-aba" data-momento="FUTURA">Inscrito</button>
+          <button type="button" class="sub-aba" data-momento="ENCERRADA">Já participei</button>
+          <button type="button" class="sub-aba" data-momento="SEM_PRESENCA">Sem presença</button>
+          <button type="button" class="sub-aba" data-momento="CANCELADAS">Canceladas</button>
+        </div>
+        <p class="texto-ajuda">Na entrada da sessão, abra o <strong>QR Code</strong> da inscrição e mostre para o assistente registrar a sua presença.</p>
+        <div id="minhas-lista"></div>
+      </div>
+    </section>
+
+    <!-- MEUS CERTIFICADOS -->
+    <section class="tab-panel" id="panel-certificados">
+      <div class="card">
+        <div class="card-titulo-linha">
+          <h2>Meus certificados</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-atualizar-certificados">Atualizar</button>
+        </div>
+        <p class="texto-ajuda">O certificado de cada sessão fica disponível 1 hora depois do fim dela, se a sua presença foi registrada. Quem assiste a todas as sessões de um evento recebe também o certificado do evento.</p>
+        <div id="certificados-lista" class="certificados-lista"></div>
+      </div>
+    </section>
+
+    <!-- GESTÃO DE CERTIFICADOS (organizador) -->
+    <section class="tab-panel" id="panel-gestao-certificados">
+      <div class="card">
+        <div class="card-titulo-linha">
+          <h2>Certificados emitidos</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-emitir-pendentes">Emitir pendentes agora</button>
+        </div>
+        <label class="filtro-inline">Evento
+          <select id="gestao-cert-evento"></select>
+        </label>
+        <p class="texto-ajuda">A emissão é automática (1 hora após o fim de cada sessão). "Emitir pendentes agora" só adianta o que já passou desse prazo.</p>
+        <table class="data-table">
+          <thead><tr><th>Participante</th><th>Certificado</th><th class="num">Carga</th><th>Código</th><th>Situação</th><th></th></tr></thead>
+          <tbody id="gestao-cert-lista"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PORTA DO EVENTO (assistente) -->
+    <section class="tab-panel" id="panel-porta">
+      <div class="card">
+        <div class="card-titulo-linha">
+          <h2>Sessões de hoje</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-atualizar-porta">Atualizar</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-block btn-grande" id="btn-ler-qr">Ler QR Code de presença</button>
+        <p class="texto-ajuda">A presença abre 30 minutos antes do início. Pelo QR Code, vale até o fim da sessão; pela lista de chamada, até 24 horas depois.<br />
+          Extras: só depois que a sessão começa, se houver vaga livre, e a pessoa precisa ter conta no sistema.</p>
+        <div id="porta-lista"></div>
+      </div>
+    </section>
+
+    <!-- USUARIOS (organizador) -->
+    <section class="tab-panel" id="panel-usuarios">
+      <div class="card">
+        <h2>Usuários e papéis</h2>
+        <p class="texto-ajuda">Para criar um assistente, peça para a pessoa criar a conta (ou entrar com Microsoft) e mude o papel aqui. A mudança vale na próxima vez que ela abrir ou recarregar o sistema.</p>
+        <table class="data-table">
+          <thead><tr><th>Nome</th><th>E-mail</th><th>Login</th><th>Papel</th></tr></thead>
+          <tbody id="lista-usuarios"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- NOTIFICACOES -->
+    <section class="tab-panel" id="panel-notificacoes">
+      <div class="card">
+        <div class="card-titulo-linha">
+          <h2>Notificações</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-marcar-todas">Marcar todas como lidas</button>
+        </div>
+        <div id="notificacoes-lista"></div>
+      </div>
+    </section>
+
+  </main>
+  </div>
+
+  <!-- ============================================================
+       JANELAS (dialog)
+       ============================================================ -->
+
+  <!-- QR Code do aluno -->
+  <dialog id="dialog-qr" class="janela">
+    <div class="janela-topo">
+      <h2>QR Code de presença</h2>
+      <button type="button" class="btn-icon" data-fechar title="Fechar">✕</button>
+    </div>
+    <div id="qr-conteudo"></div>
+  </dialog>
+
+  <!-- Leitor de QR Code (assistente) -->
+  <dialog id="dialog-leitor" class="janela janela-larga">
+    <div class="janela-topo">
+      <h2>Ler QR Code</h2>
+      <button type="button" class="btn-icon" data-fechar title="Fechar">✕</button>
+    </div>
+    <div id="leitor-camera" class="leitor-camera"></div>
+    <div id="leitor-resultado" class="leitor-resultado" hidden></div>
+    <form id="form-codigo-manual" class="form-card codigo-manual">
+      <label>Sem câmera? Digite o código que aparece abaixo do QR
+        <input type="text" name="codigo" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+      </label>
+      <button type="submit" class="btn btn-ghost btn-block">Registrar presença</button>
+    </form>
+  </dialog>
+
+  <!-- Lista de chamada (assistente / organizador) -->
+  <dialog id="dialog-chamada" class="janela janela-larga">
+    <div class="janela-topo">
+      <h2 id="chamada-titulo">Lista de chamada</h2>
+      <button type="button" class="btn-icon" data-fechar title="Fechar">✕</button>
+    </div>
+    <div class="form-card">
+      <input type="text" id="chamada-busca" placeholder="Buscar por nome ou e-mail" autocomplete="off" />
+    </div>
+    <p class="texto-ajuda" id="chamada-resumo"></p>
+    <div id="chamada-lista" class="chamada-lista"></div>
+  </dialog>
+
+  <script src="js/config.js"></script>
+  <script src="js/vendor/qrcode.min.js"></script>
+  <script src="js/vendor/html5-qrcode.min.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/inscricoes.js"></script>
+  <script src="js/presenca.js"></script>
+  <script src="js/certificados.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

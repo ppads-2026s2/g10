@@ -1,0 +1,35 @@
+# Servidor do front-end. O nginx oficial troca ${PORT} e ${API_URL} pelas variáveis de
+# ambiente quando o contêiner sobe (pasta /etc/nginx/templates).
+#
+# /api/ é repassado para o backend: o navegador conversa com um domínio só, sem CORS, e os
+# links que o backend gera (e-mails, certificados) funcionam pelo endereço do front.
+
+server {
+    listen ${PORT};
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Páginas e arquivos do front.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # config.js é gerado na subida do contêiner: nunca guardar em cache.
+    location = /js/config.js {
+        add_header Cache-Control "no-store";
+    }
+
+    # API do backend.
+    location /api/ {
+        proxy_pass ${API_URL};
+        proxy_ssl_server_name on;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+
+    gzip on;
+    gzip_types text/css application/javascript application/json;
+}

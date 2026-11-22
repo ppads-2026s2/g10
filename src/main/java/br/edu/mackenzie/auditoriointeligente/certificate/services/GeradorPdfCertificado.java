@@ -79,8 +79,12 @@ public class GeradorPdfCertificado {
                 .replace("{{URL_VERIFICACAO}}", escapar(urlVerificacao(certificado.getCodigo())));
     }
 
+    /**
+     * Página pública de verificação do front-end (frontend/verificar.html). Por isso APP_URL
+     * precisa ser o endereço do FRONT (que também repassa /api para o backend).
+     */
     public String urlVerificacao(String codigo) {
-        return urlSistema + "/api/certificados/verificar/" + codigo;
+        return urlSistema + "/verificar.html?codigo=" + codigo;
     }
 
     private String textoDaSessao(Certificado c) {

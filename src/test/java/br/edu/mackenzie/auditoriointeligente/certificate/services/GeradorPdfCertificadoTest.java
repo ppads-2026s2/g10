@@ -40,7 +40,7 @@ class GeradorPdfCertificadoTest {
                 .contains("parte do evento <strong>Semana da FCI</strong>, em 10/11/2026")
                 .contains("carga horária de 1 hora e 30 minutos")
                 .contains("ABCD-EFGH-JKMN")
-                .contains("https://auditorio.exemplo/api/certificados/verificar/ABCD-EFGH-JKMN");
+                .contains("https://auditorio.exemplo/verificar.html?codigo=ABCD-EFGH-JKMN");
 
         byte[] pdf = gerador.gerar(certificado);
         assertThat(new String(pdf, 0, 5, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF-");
