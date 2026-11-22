@@ -83,6 +83,7 @@
         <button class="tab-btn" data-tab="certificados" data-papeis="ORGANIZADOR ASSISTENTE PARTICIPANTE">Meus certificados</button>
         <button class="tab-btn" data-tab="porta" data-papeis="ORGANIZADOR ASSISTENTE">Porta do evento</button>
         <button class="tab-btn" data-tab="gestao-certificados" data-papeis="ORGANIZADOR">Certificados</button>
+        <button class="tab-btn" data-tab="relatorios" data-papeis="ORGANIZADOR">Relatórios</button>
         <button class="tab-btn" data-tab="campus" data-papeis="ORGANIZADOR">Campus</button>
         <button class="tab-btn" data-tab="predios" data-papeis="ORGANIZADOR">Prédios</button>
         <button class="tab-btn" data-tab="espacos" data-papeis="ORGANIZADOR">Espaços</button>
@@ -454,6 +455,30 @@
       </div>
     </section>
 
+    <!-- RELATÓRIOS (organizador) -->
+    <section class="tab-panel" id="panel-relatorios">
+      <div class="card">
+        <h2>Relatórios</h2>
+        <label class="filtro-inline">Evento
+          <select id="relatorio-evento"></select>
+        </label>
+        <div class="relatorio-botoes">
+          <button type="button" class="btn btn-primary btn-sm" data-relatorio="resumo.pdf">Resumo do evento (PDF)</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-relatorio="inscricoes.csv">Inscrições (planilha CSV)</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-relatorio="certificados.csv">Certificados (planilha CSV)</button>
+        </div>
+        <p class="texto-ajuda">O resumo traz, por sessão: vagas, inscrições confirmadas, presenças, comparecimento e certificados emitidos. As planilhas abrem direto no Excel.</p>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <h2>Presença por sessão</h2>
+        <table class="data-table">
+          <thead><tr><th>Sessão</th><th>Quando</th><th></th></tr></thead>
+          <tbody id="relatorio-sessoes"></tbody>
+        </table>
+        <p class="texto-ajuda">A lista em PDF tem uma coluna de assinatura, para imprimir e usar como reserva no dia.</p>
+      </div>
+    </section>
+
     <!-- PORTA DO EVENTO (assistente) -->
     <section class="tab-panel" id="panel-porta">
       <div class="card">
@@ -536,6 +561,25 @@
     <div id="chamada-lista" class="chamada-lista"></div>
   </dialog>
 
+  <!-- Materiais (slides) de uma sessão -->
+  <dialog id="dialog-materiais" class="janela janela-larga">
+    <div class="janela-topo">
+      <h2 id="materiais-titulo">Materiais</h2>
+      <button type="button" class="btn-icon" data-fechar title="Fechar">✕</button>
+    </div>
+    <form id="form-material" class="form-card form-material" hidden>
+      <label>Arquivo * <small id="materiais-limite"></small>
+        <input type="file" name="arquivo" required />
+      </label>
+      <label>Título <small>(se ficar em branco, usa o nome do arquivo)</small>
+        <input type="text" name="titulo" maxlength="200" placeholder="Ex.: Slides da palestra" />
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Enviar para os inscritos</button>
+      <p class="texto-ajuda">Quem tem inscrição confirmada na sessão é avisado por notificação e e-mail.</p>
+    </form>
+    <div id="materiais-lista" class="materiais-lista"></div>
+  </dialog>
+
   <script src="js/config.js"></script>
   <script src="js/vendor/qrcode.min.js"></script>
   <script src="js/vendor/html5-qrcode.min.js"></script>
@@ -543,6 +587,8 @@
   <script src="js/inscricoes.js"></script>
   <script src="js/presenca.js"></script>
   <script src="js/certificados.js"></script>
+  <script src="js/materiais.js"></script>
+  <script src="js/relatorios.js"></script>
   <script src="js/auth.js"></script>
 </body>
 </html>

@@ -50,6 +50,16 @@ A rota `POST /api/assistente/sessoes/{id}/extras` mudou: o corpo agora é só `{
 
 **Testes:** 65 testes unitários passando. O teste de integração novo (`CertificadoEmissaoIT`), que testa a migração e as consultas SQL num PostgreSQL real, **ainda não rodou**: precisa do Docker (`mvn verify`).
 
+**Materiais (slides) e relatórios** — adicionados depois, para os pedidos do professor:
+
+| Item | Como ficou |
+|---|---|
+| Materiais | O organizador envia arquivos por sessão (Sessões → Materiais). Até 20 MB: PDF, PowerPoint, Word, Excel, ODP/ODT/ODS, TXT, ZIP e imagens (`app.materiais.*`). Ficam no próprio PostgreSQL (migração `V5`), sem precisar de disco ou serviço extra |
+| Quem vê os materiais | Organizador e assistente sempre; participante só com inscrição **confirmada** na sessão. Os confirmados são avisados (notificação e e-mail) quando chega material novo |
+| Relatórios (aba Relatórios) | Resumo do evento em PDF (vagas, confirmadas, presenças, comparecimento e certificados por sessão); inscrições e certificados do evento em CSV; presença de cada sessão em CSV e em PDF (lista para imprimir, com coluna de assinatura) |
+
+Rotas novas: `POST /api/gestao/sessoes/{id}/materiais` (multipart: `arquivo`, `titulo`), `DELETE /api/gestao/materiais/{id}`, `GET /api/materiais/sessoes/{id}`, `GET /api/materiais/{id}/arquivo` e `GET /api/gestao/relatorios/...` (`eventos/{id}/resumo.pdf`, `eventos/{id}/inscricoes.csv`, `eventos/{id}/certificados.csv`, `sessoes/{id}/presenca.csv`, `sessoes/{id}/presenca.pdf`).
+
 **O que ficou de fora (pode entrar depois)**
 
 - **Front-end:** não existe na `athia2`. As telas de QR Code, lista de chamada e "Meus certificados" ainda precisam ser feitas. O QR é gerado no navegador a partir do código devolvido por `/checkin`.

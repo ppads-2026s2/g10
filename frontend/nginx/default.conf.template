@@ -21,8 +21,10 @@ server {
         add_header Cache-Control "no-store";
     }
 
-    # API do backend.
+    # API do backend. O limite de 25 MB cobre o envio de materiais (o backend aceita até 20 MB
+    # por arquivo; sem esta linha o nginx recusaria qualquer coisa acima de 1 MB).
     location /api/ {
+        client_max_body_size 25m;
         proxy_pass ${API_URL};
         proxy_ssl_server_name on;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

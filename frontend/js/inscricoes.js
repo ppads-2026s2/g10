@@ -241,6 +241,10 @@ function botoesMinhaInscricao(i) {
   if (i.status === "CONFIRMADA" && !i.presente && i.momento !== "ENCERRADA" && !i.eventoCancelado) {
     botoes.push(`<button class="btn btn-primary btn-sm" data-qr="${i.inscricaoId}">QR Code</button>`);
   }
+  // Materiais (slides): para quem está confirmado, antes, durante e depois da sessão.
+  if (i.status === "CONFIRMADA") {
+    botoes.push(`<button class="btn btn-ghost btn-sm" data-materiais="${i.sessaoId}" data-titulo="${escapeHtml(i.sessaoTitulo)}">Materiais</button>`);
+  }
   if (i.podeCancelar) {
     botoes.push(`<button class="btn btn-ghost btn-sm" data-cancelar="${i.inscricaoId}">Cancelar</button>`);
   }
@@ -258,6 +262,11 @@ minhasLista.addEventListener("click", async (e) => {
   const qr = e.target.closest("[data-qr]");
   if (qr) {
     mostrarQrCode(qr.dataset.qr).catch((erro) => toast(erro.message, "error"));
+    return;
+  }
+  const materiais = e.target.closest("[data-materiais]");
+  if (materiais) {
+    abrirMateriais(materiais.dataset.materiais, materiais.dataset.titulo, false).catch((erro) => toast(erro.message, "error"));
     return;
   }
   const cancelar = e.target.closest("[data-cancelar]");

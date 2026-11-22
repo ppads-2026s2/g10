@@ -29,6 +29,13 @@ spring:
   application:
     name: auditorio-inteligente
 
+  # Envio de materiais (slides). O limite por arquivo fica em app.materiais.tamanho-maximo-mb;
+  # aqui é só o teto do servidor, um pouco acima para a mensagem amigável aparecer.
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/auditorio_inteligente}
     username: ${DB_USERNAME:postgres}
@@ -87,6 +94,10 @@ app:
     # Certificado do evento só para eventos com pelo menos esse número de sessões.
     minimo-sessoes-evento: 2
     instituicao: Faculdade de Computação e Informática — Universidade Presbiteriana Mackenzie
+  # Materiais das sessões (slides etc.) — ver MaterialService. Ficam guardados no próprio banco.
+  materiais:
+    tamanho-maximo-mb: 20
+    extensoes: pdf,ppt,pptx,pps,ppsx,odp,key,doc,docx,odt,xls,xlsx,ods,txt,zip,png,jpg,jpeg
 
 logging:
   level:

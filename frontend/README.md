@@ -17,6 +17,8 @@ frontend/
 │   ├── inscricoes.js       catálogo, minhas inscrições, dashboard, porta do evento, usuários, notificações
 │   ├── presenca.js         QR Code do aluno, leitor de QR Code, lista de chamada
 │   ├── certificados.js     meus certificados, gestão de certificados
+│   ├── materiais.js        materiais (slides) das sessões: enviar, baixar, excluir
+│   ├── relatorios.js       aba Relatórios (PDF e CSV)
 │   ├── auth.js             login, cadastro, login Microsoft
 │   ├── verificar.js        script da verificar.html
 │   └── vendor/             qrcodejs 1.0.0 (MIT) e html5-qrcode 2.3.8 (Apache-2.0)
@@ -28,9 +30,9 @@ frontend/
 
 | Tela | Participante | Assistente | Organizador |
 |---|:-:|:-:|:-:|
-| Catálogo, Minhas inscrições (com **QR Code**), Meus certificados, Notificações | ✅ | ✅ | ✅ |
+| Catálogo, Minhas inscrições (com **QR Code** e **Materiais**), Meus certificados, Notificações | ✅ | ✅ | ✅ |
 | Porta do evento: **ler QR Code**, **lista de chamada**, extras | | ✅ | ✅ |
-| Dashboard (com presenças), Certificados (lista, revogar, emitir), cadastros, usuários | | | ✅ |
+| Dashboard (com presenças), Certificados (lista, revogar, emitir), **Relatórios**, cadastros, **materiais das sessões** (Sessões → Materiais), usuários | | | ✅ |
 | `verificar.html` (sem login) | qualquer pessoa |||
 
 ## Rodar no computador

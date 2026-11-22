@@ -12,6 +12,8 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -80,6 +82,18 @@ public class ApiExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> tratarArgumentoInvalido(IllegalArgumentException ex) {
         return responder(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /** Arquivo maior que spring.servlet.multipart.max-file-size (envio de materiais). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> tratarArquivoGrande(MaxUploadSizeExceededException ex) {
+        return responder(HttpStatus.PAYLOAD_TOO_LARGE, "Arquivo grande demais para envio.");
+    }
+
+    /** Envio de material sem o campo "arquivo". */
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<Map<String, Object>> tratarArquivoAusente(MissingServletRequestPartException ex) {
+        return responder(HttpStatus.BAD_REQUEST, "Escolha um arquivo para enviar.");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

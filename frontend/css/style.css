@@ -637,3 +637,24 @@ code {
 .verificar-invalido { background: var(--danger-bg); color: var(--danger); }
 .verificar-situacao { margin: 0 0 8px 0; font-weight: 700; font-size: 16px; }
 .verificar-rodape { text-align: center; margin-top: 16px; }
+
+/* ======================================================================
+   MATERIAIS E RELATÓRIOS
+   ====================================================================== */
+
+.form-material { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.form-material input[type="file"] { display: block; margin-top: 6px; font-size: 14px; }
+
+.materiais-lista { display: grid; gap: 6px; }
+.material-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.material-acoes { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+
+.relatorio-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px 0; }

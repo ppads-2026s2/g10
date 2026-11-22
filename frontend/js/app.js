@@ -78,6 +78,31 @@ async function api(path, options = {}) {
   return body;
 }
 
+// Envia um formulário com arquivo (multipart). Sem Content-Type: o navegador monta o
+// "multipart/form-data; boundary=..." sozinho.
+async function enviarArquivo(path, formData) {
+  const headers = {};
+  const token = lerToken();
+  if (token) headers["Authorization"] = "Bearer " + token;
+
+  const res = await fetch(API + path, { method: "POST", headers, body: formData });
+  const corpo = await res.json().catch(() => null);
+  if (!res.ok) {
+    const mensagem =
+      corpo && corpo.mensagem ? corpo.mensagem : res.status === 413 ? "Arquivo grande demais para envio." : `Erro ${res.status}`;
+    if (res.status === 401 && token && typeof sairDoSistema === "function") sairDoSistema(mensagem);
+    throw new Error(mensagem);
+  }
+  return corpo;
+}
+
+/** 1536 → "1,5 KB" */
+function tamanhoArquivo(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace(".", ",")} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+}
+
 // Baixa um arquivo protegido (ex.: PDF do certificado). Um link comum não serve porque
 // a API exige o token no cabeçalho Authorization.
 async function baixarArquivo(path, nomeArquivo) {
@@ -101,11 +126,21 @@ async function baixarArquivo(path, nomeArquivo) {
   const url = URL.createObjectURL(await res.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = nomeArquivo;
+  link.download = nomeDoCabecalho(res.headers.get("Content-Disposition")) || nomeArquivo;
   document.body.appendChild(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// Nome do arquivo que o servidor sugeriu (Content-Disposition). Em outro domínio, sem o
+// cabeçalho liberado no CORS, volta null e vale o nome padrão de quem chamou.
+function nomeDoCabecalho(cabecalho) {
+  if (!cabecalho) return null;
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(cabecalho);
+  if (utf8) return decodeURIComponent(utf8[1]);
+  const simples = /filename="?([^";]+)"?/i.exec(cabecalho);
+  return simples ? simples[1] : null;
 }
 
 function toast(message, type = "success") {
@@ -553,6 +588,7 @@ function renderSessoes(sessoes) {
       <td>${quando}</td>
       <td>${escapeHtml(s.espacoNome || "—")}</td>
       <td class="actions">
+        <button class="btn btn-ghost btn-sm" data-materiais="${s.id}" data-titulo="${escapeHtml(s.titulo)}">Materiais</button>
         <button class="btn-icon" data-edit="${s.id}" title="Editar">${ICON_EDIT}</button>
         <button class="btn-icon danger" data-delete="${s.id}" title="Excluir">${ICON_DELETE}</button>
       </td>`;
@@ -580,6 +616,13 @@ function renderSessoes(sessoes) {
 }
 
 sessaoEventoSelect.addEventListener("change", loadSessoes);
+
+// Materiais (slides) da sessão: a janela fica em materiais.js.
+listSessoes.addEventListener("click", (e) => {
+  const botao = e.target.closest("[data-materiais]");
+  if (!botao) return;
+  abrirMateriais(botao.dataset.materiais, botao.dataset.titulo, true).catch((erro) => toast(erro.message, "error"));
+});
 
 formSessao.addEventListener("submit", async (e) => {
   e.preventDefault();

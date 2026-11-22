@@ -4,10 +4,9 @@ import br.edu.mackenzie.auditoriointeligente.certificate.entities.Certificado;
 import br.edu.mackenzie.auditoriointeligente.certificate.entities.enums.TipoCertificado;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
+import br.edu.mackenzie.auditoriointeligente.shared.pdf.HtmlParaPdf;
 import org.springframework.stereotype.Component;
-import org.xhtmlrenderer.pdf.ITextRenderer;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -53,18 +52,7 @@ public class GeradorPdfCertificado {
     }
 
     public byte[] gerar(Certificado certificado) {
-        String html = preencher(certificado);
-        try (ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
-            ITextRenderer renderer = new ITextRenderer();
-            renderer.setDocumentFromString(html);
-            renderer.layout();
-            renderer.createPDF(saida);
-            return saida.toByteArray();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Falha ao gerar o PDF do certificado " + certificado.getCodigo(), e);
-        } catch (Exception e) {
-            throw new IllegalStateException("Falha ao gerar o PDF do certificado " + certificado.getCodigo(), e);
-        }
+        return HtmlParaPdf.converter(preencher(certificado));
     }
 
     /** HTML final do certificado (público para os testes conferirem o texto). */
@@ -132,19 +120,8 @@ public class GeradorPdfCertificado {
         return "<strong>" + escapar(texto) + "</strong>";
     }
 
-    /**
-     * Escape para XHTML. Não usar HtmlUtils.htmlEscape: ele gera entidades nomeadas (&amp;aacute;)
-     * que o parser XML do Flying Saucer não conhece.
-     */
     static String escapar(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        return texto.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&#39;");
+        return HtmlParaPdf.escapar(texto);
     }
 
     private static String lerModelo() {
