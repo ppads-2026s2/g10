@@ -219,6 +219,22 @@ class InscricaoServiceTest {
     }
 
     @Test
+    void excluirContaApagaAsInscricoesEAFilaAnda() {
+        Inscricao daAna = inscricaoPersistida(100L, Inscricao.confirmada(sessao, aluno, instante(9, 0)));
+        Inscricao primeiroDaFila = inscricaoPersistida(101L, Inscricao.naFilaDeEspera(sessao, outroAluno, instante(9, 10)));
+        when(inscricaoRepository.findByUsuarioIdOrderByCriadaEmDesc(1L)).thenReturn(List.of(daAna));
+        quantidadeDeConfirmadas(1); // depois de apagar a da Ana sobra 1 confirmada → 1 vaga livre
+        when(inscricaoRepository.findBySessaoIdAndStatusOrderByCriadaEmAscIdAsc(SESSAO_ID, StatusInscricao.EM_ESPERA))
+                .thenReturn(List.of(primeiroDaFila));
+
+        servicoAs(10, 0).removerInscricoesDoUsuario(1L);
+
+        verify(inscricaoRepository).delete(daAna);
+        assertThat(primeiroDaFila.getStatus()).isEqualTo(StatusInscricao.CONFIRMADA);
+        verify(notificacaoService).notificar(eq(outroAluno), contains("vaga"), anyString());
+    }
+
+    @Test
     void cancelarQuemEstaNaFilaNaoPromoveNinguem() {
         Inscricao naFila = inscricaoPersistida(100L, Inscricao.naFilaDeEspera(sessao, aluno, instante(9, 0)));
         when(inscricaoRepository.findSessaoIdDaInscricao(100L)).thenReturn(Optional.of(SESSAO_ID));

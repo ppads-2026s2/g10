@@ -201,6 +201,17 @@ se a internet falhar.
 A aba **Usuários** lista todas as contas. Para mudar o papel de alguém, escolha o novo papel na linha
 da pessoa. Ninguém consegue mudar o próprio papel.
 
+Para **excluir uma conta** (por exemplo, contas de teste), use o ícone de lixeira da linha. Regras:
+- Ninguém exclui a própria conta.
+- As inscrições e notificações da pessoa são apagadas junto. Se ela ocupava uma vaga confirmada, o
+  primeiro da fila de espera é confirmado e avisado.
+- Contas com histórico que precisa ficar guardado **não podem ser excluídas**:
+  - quem tem presença registrada ou certificado emitido;
+  - quem já atuou como assistente ou organizador (registrou presenças ou extras, enviou materiais ou
+    revogou certificados).
+
+  Nesses casos, mude o papel da pessoa para Participante.
+
 ---
 
 ## 6. Verificar um certificado (sem login)

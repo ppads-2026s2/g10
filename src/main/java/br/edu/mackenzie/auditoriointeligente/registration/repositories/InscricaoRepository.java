@@ -30,6 +30,13 @@ public interface InscricaoRepository extends JpaRepository<Inscricao, Long> {
     Optional<Inscricao> findFirstBySessaoIdAndUsuarioIdAndStatusIn(
             Long sessaoId, Long usuarioId, Collection<StatusInscricao> status);
 
+    // Exclusão de usuário: histórico que impede apagar a conta.
+    boolean existsByUsuarioIdAndPresenteEmIsNotNull(Long usuarioId);
+
+    boolean existsByRegistradaPorId(Long usuarioId);
+
+    boolean existsByPresencaRegistradaPorId(Long usuarioId);
+
     /** Leitura do QR Code: localiza a inscrição pelo código de check-in. */
     Optional<Inscricao> findByCodigoCheckin(UUID codigoCheckin);
 

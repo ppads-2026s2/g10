@@ -1,5 +1,9 @@
 package br.edu.mackenzie.auditoriointeligente.user.controllers;
 
+import br.edu.mackenzie.auditoriointeligente.user.services.ExclusaoUsuarioService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import br.edu.mackenzie.auditoriointeligente.user.dtos.AlterarPapelRequest;
 import br.edu.mackenzie.auditoriointeligente.user.dtos.UsuarioResponse;
 import br.edu.mackenzie.auditoriointeligente.security.UsuarioLogado;
@@ -22,9 +26,11 @@ import java.util.List;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final ExclusaoUsuarioService exclusaoUsuarioService;
 
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(UsuarioService usuarioService, ExclusaoUsuarioService exclusaoUsuarioService) {
         this.usuarioService = usuarioService;
+        this.exclusaoUsuarioService = exclusaoUsuarioService;
     }
 
     @GetMapping
@@ -36,5 +42,12 @@ public class UsuarioController {
     public UsuarioResponse alterarPapel(@PathVariable Long id, @RequestBody @Valid AlterarPapelRequest request,
                                         @AuthenticationPrincipal Jwt jwt) {
         return UsuarioResponse.de(usuarioService.alterarPapel(id, request.papel(), UsuarioLogado.id(jwt)));
+    }
+
+    /** Exclui a conta (regras em ExclusaoUsuarioService). Só ORGANIZADOR (rotas /api/usuarios/**). */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void excluir(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        exclusaoUsuarioService.excluir(id, UsuarioLogado.id(jwt));
     }
 }

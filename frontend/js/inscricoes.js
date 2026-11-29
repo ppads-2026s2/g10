@@ -549,6 +549,11 @@ async function carregarUsuarios() {
               ? badge(ROTULO_PAPEL[u.papel], "neutral")
               : `<select data-papel-usuario="${u.id}">${opcoes}</select>`
           }</td>
+          <td class="actions">${
+            proprio
+              ? ""
+              : `<button class="btn-icon danger" data-excluir-usuario="${u.id}" data-nome="${escapeHtml(u.nome)}" title="Excluir conta">${ICON_DELETE}</button>`
+          }</td>
         </tr>`;
     })
     .join("");
@@ -566,6 +571,29 @@ listaUsuarios.addEventListener("change", async (e) => {
   } catch (erro) {
     toast(erro.message, "error");
     await carregarUsuarios();
+  }
+});
+
+listaUsuarios.addEventListener("click", async (e) => {
+  const botao = e.target.closest("[data-excluir-usuario]");
+  if (!botao) return;
+  const nome = botao.dataset.nome;
+  if (
+    !confirm(
+      `Excluir a conta de ${nome}? As inscrições e notificações dela também serão apagadas. Não dá para desfazer.\n\n` +
+        "Contas com presença, certificado ou atuação como assistente/organizador não podem ser excluídas."
+    )
+  ) {
+    return;
+  }
+  botao.disabled = true;
+  try {
+    await api(`/usuarios/${botao.dataset.excluirUsuario}`, { method: "DELETE" });
+    toast(`Conta de ${nome} excluída.`);
+    await carregarUsuarios();
+  } catch (erro) {
+    toast(erro.message, "error");
+    botao.disabled = false;
   }
 });
 

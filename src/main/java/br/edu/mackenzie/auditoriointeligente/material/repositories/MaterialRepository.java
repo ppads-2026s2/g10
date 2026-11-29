@@ -8,4 +8,6 @@ import java.util.List;
 public interface MaterialRepository extends JpaRepository<Material, Long> {
 
     List<Material> findBySessaoIdOrderByEnviadoEmAscIdAsc(Long sessaoId);
+
+    boolean existsByEnviadoPorId(Long usuarioId);
 }

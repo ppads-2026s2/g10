@@ -20,6 +20,10 @@ public interface CertificadoRepository extends JpaRepository<Certificado, Long> 
 
     List<Certificado> findByEventoIdOrderByTipoAscNomeParticipanteAsc(Long eventoId);
 
+    boolean existsByUsuarioId(Long usuarioId);
+
+    boolean existsByRevogadoPorId(Long usuarioId);
+
     /** Já existe certificado (mesmo revogado) para a inscrição? Revogado não é reemitido. */
     boolean existsByInscricaoId(Long inscricaoId);
 

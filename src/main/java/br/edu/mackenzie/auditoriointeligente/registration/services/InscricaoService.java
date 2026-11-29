@@ -170,6 +170,27 @@ public class InscricaoService {
         return ativas.size();
     }
 
+    /**
+     * Exclusão de conta: apaga todas as inscrições da pessoa. Onde ela ocupava uma vaga confirmada
+     * de sessão que ainda não começou, a fila anda (os promovidos são avisados).
+     * Quem chama já conferiu que não há presença registrada e trava a linha do usuário antes.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void removerInscricoesDoUsuario(Long usuarioId) {
+        for (Inscricao inscricao : inscricaoRepository.findByUsuarioIdOrderByCriadaEmDesc(usuarioId)) {
+            if (inscricao.temPresenca()) {
+                throw new IllegalStateException("Inscrição com presença registrada não pode ser apagada.");
+            }
+            Sessao sessao = travarSessao(inscricao.getSessao().getId());
+            boolean ocupavaVaga = inscricao.getStatus() == StatusInscricao.CONFIRMADA;
+            inscricaoRepository.delete(inscricao);
+            inscricaoRepository.flush();
+            if (ocupavaVaga) {
+                promoverFila(sessao);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------
     // Assistente (porta do evento)
     // ------------------------------------------------------------------
